@@ -4,9 +4,10 @@
 runs entirely in your browser. Type real commands in a safe sandboxed terminal,
 beat missions, earn XP, keep a streak. No account, no install, no paywall.
 
-> Status: **vertical slice** (Milestone 2) — Mission 1 playable end-to-end.
-> Chapter 1 production starts after Marko plays the slice and approves
-> [docs/DESIGN.md](docs/DESIGN.md).
+> Status: **full arc shipped** — all 8 chapters (35 missions) playable:
+> First Contact → File-Fu → Text-Fu → Editors Guild (nano & vim) →
+> Who Goes There (permissions) → Process Hunt → Packets & Packages (apt,
+> network) → ScriptCraft (final boss). Chapters unlock in sequence.
 
 ## Run it
 
