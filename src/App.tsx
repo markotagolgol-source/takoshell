@@ -25,7 +25,11 @@ function Shell() {
       {route.screen === 'map' ? (
         <MapScreen onOpenMission={(id) => setRoute({ screen: 'mission', missionId: id })} />
       ) : (
-        <MissionScreen missionId={route.missionId!} onBack={() => setRoute({ screen: 'map' })} />
+        <MissionScreen
+          missionId={route.missionId!}
+          onBack={() => setRoute({ screen: 'map' })}
+          onOpenMission={(id) => setRoute({ screen: 'mission', missionId: id })}
+        />
       )}
       <Toasts />
       {levelUp && <LevelUpOverlay level={levelUp} />}

@@ -5,8 +5,24 @@
 
 import { Chapter, Mission } from './types'
 import { CHAPTER_1 } from './ch01'
+import { CHAPTER_2 } from './ch02'
+import { CHAPTER_3 } from './ch03'
+import { CHAPTER_4 } from './ch04'
+import { CHAPTER_5 } from './ch05'
+import { CHAPTER_6 } from './ch06'
+import { CHAPTER_7 } from './ch07'
+import { CHAPTER_8 } from './ch08'
 
-export const CHAPTERS: Chapter[] = [CHAPTER_1]
+export const CHAPTERS: Chapter[] = [
+  CHAPTER_1,
+  CHAPTER_2,
+  CHAPTER_3,
+  CHAPTER_4,
+  CHAPTER_5,
+  CHAPTER_6,
+  CHAPTER_7,
+  CHAPTER_8,
+]
 
 export function allMissions(): Mission[] {
   return CHAPTERS.flatMap((c) => c.missions)
@@ -29,17 +45,24 @@ export function isMissionUnlocked(save: { missions: Record<string, { status: str
   return save.missions[prev.id]?.status === 'done'
 }
 
+/**
+ * A chapter opens when every mission of the previous chapter is done —
+ * the fog lifts from the trail, piece by piece.
+ */
+export function isChapterUnlocked(save: { missions: Record<string, { status: string }> }, chapterIndex: number): boolean {
+  if (chapterIndex <= 0) return true
+  const prev = CHAPTERS[chapterIndex - 1]
+  return prev.missions.every((m) => save.missions[m.id]?.status === 'done')
+}
+
 export function firstMissionId(): string {
   return CHAPTERS[0].missions[0].id
 }
 
-/** Map-only teasers for chapters not yet written (approved arc, pending build). */
-export const FUTURE_CHAPTERS: { id: string; title: string; emoji: string; blurb: string }[] = [
-  { id: 'ch2', title: 'File-Fu', emoji: '🗂️', blurb: 'Create, copy, move, delete — and find anything, anywhere.' },
-  { id: 'ch3', title: 'Text-Fu', emoji: '🐉', blurb: 'Pipes, greps, and sorts. Make text do push-ups.' },
-  { id: 'ch4', title: 'The Editors Guild', emoji: '✒️', blurb: 'nano for the merciful, vim for the legendary (and how to exit it).' },
-  { id: 'ch5', title: 'Who Goes There', emoji: '🛡️', blurb: 'Users, groups, permissions — the bouncer of the Linux club.' },
-  { id: 'ch6', title: 'Process Hunt', emoji: '🎯', blurb: 'Find what is running, stop what should not be.' },
-  { id: 'ch7', title: 'Packets & Packages', emoji: '📦', blurb: 'Install software, fetch pages, and meet a talking cow.' },
-  { id: 'ch8', title: 'ScriptCraft', emoji: '📜', blurb: 'Teach the shell to do your chores. Final boss included.' },
-]
+/** The mission that comes right after a given one (for the "Next →" button). */
+export function nextMissionId(id: string): string | null {
+  const flat = allMissions()
+  const idx = flat.findIndex((m) => m.id === id)
+  if (idx === -1 || idx + 1 >= flat.length) return null
+  return flat[idx + 1].id
+}

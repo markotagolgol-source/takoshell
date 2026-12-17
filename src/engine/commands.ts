@@ -15,6 +15,7 @@ import {
 } from './fs'
 import { CmdError, Io, ShellSession } from './shell'
 import { ManPage } from './manpages'
+import { EXTRA_COMMANDS, killCmdEx } from './commands-extra'
 
 export interface CmdCtx {
   sess: ShellSession
@@ -28,12 +29,12 @@ export interface CmdDef {
   run: (ctx: CmdCtx) => number | Promise<number>
 }
 
-const S = (ctx: CmdCtx) => ctx.sess
-const out = (ctx: CmdCtx, s: string) => ctx.io.out(s)
-const err = (ctx: CmdCtx, s: string) => ctx.io.err(s)
+export const S = (ctx: CmdCtx) => ctx.sess
+export const out = (ctx: CmdCtx, s: string) => ctx.io.out(s)
+export const err = (ctx: CmdCtx, s: string) => ctx.io.err(s)
 
 /** Parse flags: `-abc` → a,b,c ; `--all` → all ; `-n 5` → n=5 */
-function parseFlags(
+export function parseFlags(
   argv: string[],
   valueFlags: string[] = [],
 ): { flags: Set<string>; opts: Record<string, string>; rest: string[] } {
@@ -87,12 +88,12 @@ function parseFlags(
   return { flags, opts, rest }
 }
 
-function absResolve(sess: ShellSession, p: string): string {
+export function absResolve(sess: ShellSession, p: string): string {
   if (p.startsWith('/')) return p
   return joinPath(sess.cwd, p)
 }
 
-function readTextFile(sess: ShellSession, path: string, user: string): string {
+export function readTextFile(sess: ShellSession, path: string, user: string): string {
   const node = sess.fs.get(path, user)
   if (node.kind === 'dir') throw new FsError(`${path}: Is a directory`)
   if (!permOf(node, user).r) throw new FsError(`${path}: Permission denied`)
@@ -1071,21 +1072,6 @@ const fgCmd: CmdDef = {
   },
 }
 
-const killCmd: CmdDef = {
-  brief: 'stop a process',
-  run: (ctx) => {
-    let rc = 0
-    for (const spec of ctx.argv.slice(1)) {
-      if (spec.startsWith('-') && spec !== '-9' && !/^-\d+$/.test(spec)) continue
-      const target = spec.startsWith('-') ? ctx.argv[ctx.argv.indexOf(spec) + 1] : spec
-      if (!target) continue
-      const r = S(ctx).killJob(target, ctx.io)
-      if (r !== 0) rc = r
-    }
-    return rc
-  },
-}
-
 const clearCmd: CmdDef = {
   brief: 'clear the screen',
   run: (ctx) => {
@@ -1100,11 +1086,13 @@ const helpCmd: CmdDef = {
     const C = '\x1b[1;36m'
     const D = '\x1b[0m'
     const groups: [string, string[]][] = [
-      ['Look around', ['pwd', 'ls', 'cd', 'cat', 'which', 'history', 'clear', 'help']],
-      ['Make & change things', ['mkdir', 'touch', 'cp', 'mv', 'rm', 'rmdir', 'echo']],
+      ['Look around', ['pwd', 'ls', 'cd', 'cat', 'find', 'which', 'history', 'clear', 'help']],
+      ['Make & change things', ['mkdir', 'touch', 'cp', 'mv', 'rm', 'rmdir', 'echo', 'sed']],
       ['Read text like a ninja', ['grep', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut', 'tr']],
+      ['Editors', ['nano', 'vim', 'top']],
       ['Who & where', ['whoami', 'id', 'groups', 'hostname', 'uname', 'date', 'env']],
-      ['Shell tricks', ['export', 'unset', 'man', 'true', 'false', 'test', '[', 'sleep', 'jobs', 'fg', 'kill', 'sudo']],
+      ['Processes & packages', ['ps', 'kill', 'jobs', 'fg', 'sleep', 'du', 'df', 'apt', 'ping', 'curl', 'wget']],
+      ['Shell tricks', ['export', 'unset', 'man', 'true', 'false', 'test', '[', 'sudo', 'chmod', 'chown', 'cowsay']],
     ]
     out(ctx, `\n${C}ShellFu command scroll${D} — the tools you have unlocked so far:\n\n`)
     for (const [title, cmds] of groups) {
@@ -1332,6 +1320,15 @@ const chownCmd: CmdDef = {
   },
 }
 
+/** Full-screen apps that only exist in the interactive terminal. */
+const appStub = (name: string, usage: string): CmdDef => ({
+  brief: `open ${name} (interactive)`,
+  run: (ctx) => {
+    err(ctx, `${name} opens a full-screen editor in the terminal pane.\n${usage}\n`)
+    return 0
+  },
+})
+
 const scriptRunner: CmdDef = {
   brief: 'run a shell script',
   run: async (ctx) => {
@@ -1363,6 +1360,12 @@ export const COMMANDS: Record<string, CmdDef> = {
   chown: chownCmd,
   bash: scriptRunner,
   sh: scriptRunner,
+  nano: appStub('nano', 'usage: nano FILE — arrows move, Ctrl+O saves, Ctrl+X exits'),
+  vim: appStub('vim', 'usage: vim FILE — i to type, Esc then :wq to save & quit'),
+  vi: appStub('vi', 'usage: vi FILE (same as vim here)'),
+  top: appStub('top', 'usage: top — q quits'),
+  ...EXTRA_COMMANDS,
+  kill: killCmdEx,
   rmdir,
   touch,
   rm,
@@ -1396,7 +1399,6 @@ export const COMMANDS: Record<string, CmdDef> = {
   sleep: sleepCmd,
   jobs: jobsCmd,
   fg: fgCmd,
-  kill: killCmd,
   clear: clearCmd,
 }
 

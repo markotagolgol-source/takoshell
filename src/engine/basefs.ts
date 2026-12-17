@@ -50,7 +50,7 @@ function buildSpec(): FsSpec {
     },
     etc: {
       hostname: 'shellfu\n',
-      hosts: '127.0.0.1\tlocalhost\n127.0.1.1\tshellfu\n',
+      hosts: '127.0.0.1\tlocalhost\n127.0.1.1\tshellfu\n10.0.0.9\tshellfu.io\n10.0.0.4\tweather.island\n',
       'os-release': OS_RELEASE,
       passwd:
         'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n' +
@@ -58,6 +58,7 @@ function buildSpec(): FsSpec {
       group:
         'root:x:0:\ndaemon:x:1:\nwww-data:x:33:\nsudo:x:27:tux\ntux:x:1000:\n',
       shells: '/bin/sh\n/bin/bash\n/bin/shellfu\n',
+      apt: { 'sources.list': 'deb http://repo.shellfu.local shellfu main\n' },
     },
     home: {
       tux: {
@@ -83,7 +84,15 @@ function buildSpec(): FsSpec {
         'syslog': SYSLOG,
         'boot.log': BOOT_LOG,
       },
-      www: { kind: 'dir', uid: 'www-data', gid: 'www-data' },
+      www: {
+        kind: 'dir',
+        uid: 'www-data',
+        gid: 'www-data',
+        site: {
+          'index.html': '<h1>ShellFu Island</h1>\n<p>Serving pages since the tide brought us here.</p>\n',
+          'todo.txt': '- fix the lighthouse\n- feed the fish\n- stop nginx eating all the RAM\n',
+        },
+      },
     },
   }
 }

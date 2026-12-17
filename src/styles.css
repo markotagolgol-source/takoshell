@@ -592,6 +592,30 @@ pre.solution {
   font-size: 12.5px;
 }
 
+.step-expect {
+  display: grid;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.step-expect-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+
+.step-expect-out {
+  color: var(--accent2);
+  background: var(--term-bg);
+  border: 1px dashed var(--line);
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  width: fit-content;
+  max-width: 100%;
+}
+
 .replay-note {
   font-size: 13px;
   margin: 6px 2px 0;

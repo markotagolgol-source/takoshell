@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getMission } from '../content/registry'
+import { getMission, nextMissionId } from '../content/registry'
 import { HintLadder, Step } from '../content/types'
 import { useGame } from '../game/GameContext'
 import { baseFs } from '../engine/basefs'
@@ -9,7 +9,7 @@ import { missionSave } from '../game/save'
 import { TerminalPane } from './Terminal'
 import { BADGES } from '../game/progression'
 
-export function MissionScreen({ missionId, onBack }: { missionId: string; onBack: () => void }) {
+export function MissionScreen({ missionId, onBack, onOpenMission }: { missionId: string; onBack: () => void; onOpenMission: (id: string) => void }) {
   const game = useGame()
   const mission = getMission(missionId)!
   const save = game.save
@@ -45,6 +45,18 @@ export function MissionScreen({ missionId, onBack }: { missionId: string; onBack
     if (mission.seed && !restored) {
       const home = sess.fs.tryGet('/home/tux')
       if (home) sess.fs.applySpec(home, mission.seed as Record<string, never>, 'tux')
+    }
+    if (mission.procSeed && !restored) {
+      for (const p of mission.procSeed) {
+        sess.systemProcs.push({
+          pid: p.pid,
+          user: p.user ?? 'tux',
+          cmd: p.cmd,
+          cpu: p.cpu ?? 1,
+          mem: p.mem ?? 10,
+          state: 'running',
+        })
+      }
     }
     sessRef.current = sess
 
@@ -82,6 +94,7 @@ export function MissionScreen({ missionId, onBack }: { missionId: string; onBack
   }
 
   const currentStep: Step | null = mission.steps && stepsDone < totalSteps ? mission.steps[stepsDone] : null
+  const nextId = nextMissionId(missionId)
 
   return (
     <div className="mission-screen">
@@ -145,6 +158,12 @@ export function MissionScreen({ missionId, onBack }: { missionId: string; onBack
                             {s.command}
                           </code>
                           {s.teach && <span className="step-teach-text">{s.teach}</span>}
+                          {s.expect && (
+                            <span className="step-expect">
+                              <span className="dim step-expect-label">You should see:</span>
+                              <code className="step-expect-out">{s.expect}</code>
+                            </span>
+                          )}
                           {s.note && <span className="step-teach-note dim">{s.note}</span>}
                         </span>
                       )}
@@ -202,6 +221,11 @@ export function MissionScreen({ missionId, onBack }: { missionId: string; onBack
           badges={save.badges}
           onBack={onBack}
           onReplay={doReset}
+          next={nextId ? { id: nextId, title: getMission(nextId)!.title, emoji: getMission(nextId)!.emoji } : null}
+          onNext={(id) => {
+            setShowComplete(false)
+            onOpenMission(id)
+          }}
         />
       )}
       <div data-testid="step-pulse-sentinel" data-pulse={stepPulse} hidden />
@@ -290,6 +314,8 @@ function MissionComplete({
   badges,
   onBack,
   onReplay,
+  next,
+  onNext,
 }: {
   missionTitle: string
   emoji: string
@@ -298,6 +324,8 @@ function MissionComplete({
   badges: string[]
   onBack: () => void
   onReplay: () => void
+  next: { id: string; title: string; emoji: string } | null
+  onNext: (id: string) => void
 }) {
   return (
     <div className="overlay" data-testid="mission-complete">
@@ -324,7 +352,12 @@ function MissionComplete({
           })}
         </div>
         <div className="complete-actions">
-          <button className="btn btn-big" onClick={onBack}>
+          {next && (
+            <button className="btn btn-big" onClick={() => onNext(next.id)}>
+              Next mission: {next.emoji} {next.title} →
+            </button>
+          )}
+          <button className="btn btn-ghost" onClick={onBack}>
             Back to the island map 🗺️
           </button>
           <button className="btn btn-ghost" onClick={onReplay}>

@@ -337,4 +337,70 @@ export const MAN_PAGES: Record<string, ManPage> = {
     description: ['Prints the full path of the program that would run.'],
     examples: [['which ls', 'usually /usr/bin/ls or /bin/ls']],
   },
+  find: {
+    name: 'find — search for files and directories',
+    synopsis: 'find [PATH] [-name PATTERN] [-type f|d]',
+    description: [
+      'Walks a directory tree and prints everything that matches.',
+      'The classic way to find "that file somewhere" on a real machine.',
+    ],
+    options: [
+      ['-name', 'match by filename (use quotes around globs: -name "*.log")'],
+      ['-type', 'f = files only, d = directories only'],
+    ],
+    examples: [
+      ['find . -name "*.txt"', 'every .txt from here down'],
+      ['find /var/log -type f', 'all files in the logs'],
+    ],
+  },
+  sed: {
+    name: 'sed — edit text in a stream (substitute)',
+    synopsis: "sed 's/old/new/[g]' [-i] [FILE]",
+    description: [
+      'The substitute editor: replaces text in every line.',
+      'Without -i it shows the result; with -i it edits the file in place.',
+    ],
+    options: [['-i', 'edit the file in place (careful: no undo)']],
+    examples: [
+      ["echo hello | sed 's/l/o/'", 'heolo (first l only)'],
+      ["sed 's/ERROR/warn/g' -i app.log", 'rewrite the file'],
+    ],
+  },
+  du: {
+    name: 'du — estimate directory size (disk usage)',
+    synopsis: 'du -sh [PATH]',
+    description: ['Tells you how much space a folder (or file) takes.'],
+    examples: [['du -sh /var/log', 'how big are the logs?']],
+  },
+  df: {
+    name: 'df — show free disk space',
+    synopsis: 'df -h',
+    description: ['Shows the filesystems and how full they are. "disk full" outages are found here.'],
+    examples: [['df -h', 'the classic first command when a server acts weird']],
+  },
+  top: {
+    name: 'top — watch processes live',
+    synopsis: 'top',
+    description: ['A live table of what the machine is running, busiest first.'],
+    examples: [['top', 'watch, then q to quit']],
+  },
+  ping: {
+    name: 'ping — check that a host answers',
+    synopsis: 'ping HOST',
+    description: ['Sends small packets to a host and measures the reply time.'],
+    examples: [['ping shellfu.io', 'is the island online?']],
+  },
+  wget: {
+    name: 'wget — download a page to a file',
+    synopsis: 'wget URL',
+    description: ['Fetches a URL and saves it as a file in the current directory.'],
+    examples: [['wget http://shellfu.io/academy', 'saves the academy page']],
+  },
+  cowsay: {
+    name: 'cowsay — a configurable talking cow',
+    synopsis: 'cowsay TEXT',
+    description: ['You type words. A cow says them. This is one of the pillars of Linux culture.'],
+    examples: [['cowsay moo', 'the classics never die']],
+    note: 'Requires: sudo apt install cowsay',
+  },
 }

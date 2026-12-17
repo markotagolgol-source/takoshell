@@ -28,6 +28,14 @@ export type Check =
   | { kind: 'fileExists'; path: string; fileKind?: 'file' | 'dir' }
   | { kind: 'fileMissing'; path: string }
   | { kind: 'fileContains'; path: string; pattern: string }
+  | { kind: 'fileNotContains'; path: string; pattern: string }
+  | { kind: 'fileIs'; path: string; content: string }
+  | { kind: 'fileModeIs'; path: string; mode: string }
+  | { kind: 'fileOwnerIs'; path: string; owner: string }
+  | { kind: 'procKilled'; pid: number }
+  | { kind: 'pkgInstalled'; name: string }
+  | { kind: 'pkgAbsent'; name: string }
+  | { kind: 'distinctCmds'; min: number }
   | { kind: 'outputMatches'; pattern: string }
   | { kind: 'exitCodeIs'; code: number }
   | { kind: 'allOf'; checks: Check[] }
@@ -54,6 +62,8 @@ export interface Step {
   command?: string
   /** one plain line: what the command does + why a real human uses it */
   teach?: string
+  /** expected output shown as a "You should see" block — no surprises */
+  expect?: string
   /** optional gotcha/variation shown under the teach line */
   note?: string
   check: Check
@@ -81,6 +91,8 @@ export interface Mission {
   motd?: string[]
   /** extra files layered onto the base island (content: string = file) */
   seed?: Record<string, unknown>
+  /** extra fake processes for ps/top scenarios (chapter 6) */
+  procSeed?: { pid: number; user?: string; cmd: string; cpu?: number; mem?: number }[]
   /** guided missions use steps; puzzle/scenario use goal */
   steps?: Step[]
   goal?: Goal

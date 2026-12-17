@@ -53,6 +53,43 @@ export function evalCheck(check: Check, ctx: CheckCtx): boolean {
         return node.content.includes(check.pattern)
       }
     }
+    case 'fileNotContains': {
+      const { node } = fileCheck(sess, check.path, user)
+      if (!node || node.kind !== 'file') return false
+      try {
+        return !new RegExp(check.pattern).test(node.content)
+      } catch {
+        return !node.content.includes(check.pattern)
+      }
+    }
+    case 'fileIs': {
+      const { node } = fileCheck(sess, check.path, user)
+      return !!node && node.kind === 'file' && node.content.replace(/\n+$/, '') === check.content.replace(/\n+$/, '')
+    }
+    case 'fileModeIs': {
+      const { node } = fileCheck(sess, check.path, user)
+      if (!node) return false
+      const want = parseInt(check.mode, 8)
+      return (node.mode & 0o777) === want
+    }
+    case 'fileOwnerIs': {
+      const { node } = fileCheck(sess, check.path, user)
+      return !!node && node.uid === check.owner
+    }
+    case 'procKilled':
+      return sess.systemProcs.some((p) => p.pid === check.pid && p.state === 'killed')
+    case 'pkgInstalled':
+      return sess.installedPkgs.includes(check.name)
+    case 'pkgAbsent':
+      return !sess.installedPkgs.includes(check.name)
+    case 'distinctCmds': {
+      const firsts = new Set(
+        sess.history
+          .map((l) => l.trim().split(/\s+/)[0])
+          .filter((w) => w && !['sudo'].includes(w)),
+      )
+      return firsts.size >= check.min
+    }
     case 'outputMatches':
       try {
         return new RegExp(check.pattern).test(evt.stdout)

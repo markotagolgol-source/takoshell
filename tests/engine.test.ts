@@ -309,3 +309,67 @@ describe('permissions', () => {
     expect(modeString(sess.fs.get('/home/tux/notes.txt')!)).toBe('-rwxr-xr-x')
   })
 })
+
+// ---------------------------------------------------------------------------
+// chapters 2–8 engine surface: find, sed, ps/kill, apt, network
+// ---------------------------------------------------------------------------
+
+import { COMMANDS } from '../src/engine/commands'
+
+describe('chapters 2-8 commands', () => {
+  it('find walks trees and matches globs', async () => {
+    const sess = makeSess({ work: { 'a.txt': 'x', sub: { 'b.txt': 'y' } } })
+    const outp = await run(sess, 'find . -name "*.txt"')
+    expect(outp).toContain('a.txt')
+    expect(outp).toContain('b.txt')
+    expect(outp).not.toContain('sub/sub')
+  })
+
+  it('sed substitutes, previews, and edits in place', async () => {
+    const sess = makeSess({ cfg: 'port=8080\n' })
+    expect(await run(sess, "sed 's/8080/9090/' cfg")).toBe('port=9090\n')
+    expect(sess.fs.tryGet('/home/tux/cfg')?.content).toBe('port=8080\n')
+    await sess.runLine("sed -i 's/8080/9090/g' cfg")
+    expect(sess.fs.tryGet('/home/tux/cfg')?.content).toBe('port=9090\n')
+  })
+
+  it('ps lists seeded processes and kill stops them (root needs sudo)', async () => {
+    const sess = makeSess()
+    sess.systemProcs.push({ pid: 666, user: 'tux', cmd: 'yes (runaway)', cpu: 99, mem: 2, state: 'running' })
+    const outp = await run(sess, 'ps aux')
+    expect(outp).toContain('666')
+    expect(outp).toContain('runaway')
+    const err: string[] = []
+    const rc = await sess.runLine('kill 1', { err: (s) => err.push(s) })
+    expect(rc).toBe(1)
+    expect(err.join('')).toMatch(/Operation not permitted|belongs to root/)
+    await sess.runLine('kill 666')
+    expect(sess.systemProcs.find((p) => p.pid === 666)?.state).toBe('killed')
+  })
+
+  it('apt installs with sudo only, and cowsay works after', async () => {
+    const sess = makeSess()
+    const errs: string[] = []
+    const rcNoRoot = await sess.runLine('apt install cowsay', { err: (s) => errs.push(s) })
+    expect(rcNoRoot).toBe(100)
+    expect(errs.join('')).toMatch(/sudo/)
+    await sess.runLine('sudo apt install cowsay')
+    expect(sess.installedPkgs).toContain('cowsay')
+    expect(await run(sess, 'cowsay hello')).toMatch(/\^__\^/)
+    await sess.runLine('sudo apt remove cowsay')
+    expect(sess.installedPkgs).not.toContain('cowsay')
+    const rcUnknown = await sess.runLine('cowsay hello')
+    expect(rcUnknown).toBe(127)
+  })
+
+  it('the simulated web answers curl/ping/wget', async () => {
+    const sess = makeSess()
+    expect(await run(sess, 'curl http://shellfu.io')).toMatch(/Welcome to shellfu\.io/)
+    expect(await run(sess, 'curl http://shellfu.io/academy')).toMatch(/honk-honk-42/)
+    const errs: string[] = []
+    const rc404 = await sess.runLine('curl http://shellfu.io/nope', { err: (s) => errs.push(s) })
+    expect(rc404).toBe(22)
+    await sess.runLine('wget http://shellfu.io')
+    expect(sess.fs.tryGet('/home/tux/index.html')?.content).toMatch(/gazette/)
+  })
+})

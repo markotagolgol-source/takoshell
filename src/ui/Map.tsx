@@ -1,4 +1,4 @@
-import { CHAPTERS, FUTURE_CHAPTERS, isMissionUnlocked } from '../content/registry'
+import { CHAPTERS, isChapterUnlocked, isMissionUnlocked } from '../content/registry'
 import { Mission } from '../content/types'
 import { useGame } from '../game/GameContext'
 import { levelForXp, nextLevelFor } from '../game/progression'
@@ -86,7 +86,7 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
             <div className="mission-list">
               {chapter.missions.map((m) => {
                 const ms = missionSave(save, m.id)
-                const unlocked = isMissionUnlocked(save, m.id)
+                const unlocked = isChapterUnlocked(save, CHAPTERS.indexOf(chapter)) && isMissionUnlocked(save, m.id)
                 const done = ms.status === 'done'
                 return (
                   <button
@@ -114,19 +114,6 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
                   <span className="mission-xp" />
                 </div>
               ))}
-            </div>
-          </section>
-        ))}
-
-        {FUTURE_CHAPTERS.map((c) => (
-          <section className="chapter locked-chapter" key={c.id}>
-            <div className="chapter-head">
-              <span className="chapter-emoji">{c.emoji}</span>
-              <div>
-                <h2>{c.title}</h2>
-                <p className="dim">{c.blurb}</p>
-              </div>
-              <span className="fog-tag">fog covers this trail…</span>
             </div>
           </section>
         ))}

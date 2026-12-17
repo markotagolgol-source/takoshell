@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import { basename, joinPath, permOf, userHome } from './fs'
+import { NanoApp, TopApp, VimApp } from './editors'
 import { commandNames, renderManPlain } from './commands'
 import { MAN_PAGES } from './manpages'
 import { ParseIncompleteError, ParseSyntaxError, parse } from './parse'
@@ -53,6 +54,7 @@ export class InteractiveShell {
   private pager: PagerState | null = null
   private executing = false
   private queue: string[] = []
+  private app: { feed(data: string): void; render(): string; done: boolean; fullscreen: boolean } | null = null
   exitedOnce = false
   /** fired whenever the learner presses Tab (for the Tab Slasher badge) */
   onTab: (() => void) | null = null
@@ -118,6 +120,11 @@ export class InteractiveShell {
   // ---- input --------------------------------------------------------------
 
   feed(data: string) {
+    if (this.app) {
+      this.app.feed(data)
+      if (this.app.done) this.closeApp()
+      return
+    }
     if (this.mode === 'pager') return this.feedPager(data)
     if (this.executing) {
       if (data.includes(CTRL.C)) this.interrupt()
@@ -422,6 +429,41 @@ export class InteractiveShell {
 
     // app intercepts (pager now; nano/vim later chapters)
     const firstWord = firstLiteral(ast)
+    // full-screen apps: nano / vim / top
+    if (firstWord === 'nano' || firstWord === 'vim' || firstWord === 'vi' || firstWord === 'top') {
+      const arg = literalArg(ast, 1)
+      if (firstWord === 'top') {
+        this.openApp(new TopApp(this.sess))
+        this.drainQueue()
+        return
+      }
+      if (arg) {
+        const abs = arg.startsWith('/')
+          ? arg
+          : arg.startsWith('~')
+            ? userHome(this.sess.user) + arg.slice(1)
+            : joinPath(this.sess.cwd, arg)
+        const node = this.sess.fs.tryGet(abs, this.sess.user)
+        const content = node && node.kind === 'file' ? node.content : ''
+        const editable = !node || (permOf(node, this.sess.user).w && permOf(this.sess.fs.get(joinPath(abs, '..'), this.sess.user), this.sess.user).w)
+        if (!editable) {
+          this.emit(`\r\n\x1b[31m"${arg}" is read-only for you\x1b[0m\r\n\r\n`)
+          this.showPrompt()
+          this.drainQueue()
+          return
+        }
+        const app =
+          firstWord === 'nano' ? new NanoApp(this.sess, arg, this.sess.user, content) : new VimApp(this.sess, arg, this.sess.user, content)
+        this.emit('\r\n')
+        this.openApp(app, `${firstWord} ${arg}`)
+        this.drainQueue()
+        return
+      }
+      this.emit(`\r\n${firstWord}: missing filename — usage: ${firstWord} FILE\r\n\r\n`)
+      this.showPrompt()
+      this.drainQueue()
+      return
+    }
     if (firstWord === 'man') {
       // man topics never need expansion — literal args suffice for the pager
       const topic = literalArg(ast, 1)
@@ -506,6 +548,31 @@ export class InteractiveShell {
     this.insertText(next)
     this.emit('\r\n')
     this.submit()
+  }
+
+  private appExitLine: string | null = null
+
+  private openApp(app: { feed(data: string): void; render(): string; done: boolean; fullscreen: boolean }, exitLine?: string) {
+    this.app = app
+    this.appExitLine = exitLine ?? null
+    this.emit(app.render())
+  }
+
+  private closeApp() {
+    this.app = null
+    // report the app's command so mission checks (cmdRan nano FILE, etc.) fire
+    if (this.appExitLine) {
+      this.opts.onCommand?.({ line: this.appExitLine, rc: 0, stdout: '', stderr: '' })
+      this.appExitLine = null
+    }
+    if (this.sess.exitRequested) {
+      this.sess.exitRequested = false
+      this.rebootAfterExit()
+      return
+    }
+    this.emit('\x1b[?25h\x1b[2J\x1b[H')
+    this.showPrompt()
+    this.drainQueue()
   }
 
   // ---- pager ------------------------------------------------------------------

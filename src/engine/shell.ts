@@ -64,6 +64,16 @@ interface Frame {
   vars: Record<string, string>
 }
 
+/** A (simulated) system process, for ps/top/kill lessons and scenarios. */
+export interface SysProc {
+  pid: number
+  user: string
+  cmd: string
+  cpu: number
+  mem: number
+  state: 'running' | 'killed'
+}
+
 const MAX_WHILE_ITERS = 5000
 
 export class ShellSession {
@@ -82,6 +92,16 @@ export class ShellSession {
   sudoLectureShown = false
   exitRequested = false
   activeCancel: (() => void) | null = null
+  /** packages installed via the simulated apt (chapter 7) */
+  installedPkgs: string[] = []
+  /** fake system processes (chapter 6); missions may seed their own */
+  systemProcs: SysProc[] = [
+    { pid: 1, user: 'root', cmd: '/sbin/init', cpu: 0.1, mem: 12, state: 'running' },
+    { pid: 118, user: 'root', cmd: '/usr/sbin/sshd', cpu: 0.0, mem: 8, state: 'running' },
+    { pid: 233, user: 'root', cmd: '/usr/sbin/fishd', cpu: 0.3, mem: 22, state: 'running' },
+    { pid: 412, user: 'www-data', cmd: 'nginx: worker process', cpu: 0.7, mem: 41, state: 'running' },
+    { pid: 555, user: 'tux', cmd: '-bash', cpu: 0.0, mem: 6, state: 'running' },
+  ]
   private frames: Frame[] = []
 
   constructor(fs?: Fs) {
@@ -109,6 +129,8 @@ export class ShellSession {
       history: this.history.slice(-200),
       lastRc: this.lastRc,
       sudo: this.sudoLectureShown,
+      pkgs: this.installedPkgs,
+      procs: this.systemProcs,
     })
   }
 
@@ -122,6 +144,8 @@ export class ShellSession {
     sess.history = s.history ?? []
     sess.lastRc = s.lastRc ?? 0
     sess.sudoLectureShown = s.sudo ?? false
+    sess.installedPkgs = s.pkgs ?? []
+    sess.systemProcs = s.procs ?? sess.systemProcs
     return sess
   }
 
