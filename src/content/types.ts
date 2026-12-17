@@ -1,0 +1,91 @@
+// ---------------------------------------------------------------------------
+// content/types.ts — the CONTENT FORMAT. Pure data: no engine imports.
+// A future subject (Python, Git, ...) ships as another content pack in this
+// same shape; the engine never hardcodes mission ids. This is the seam that
+// keeps ShellFu from becoming a single-subject app by accident.
+//
+// Authoring laws (enforced by review, not by types):
+//   * no text block longer than ~2 lines before hands-on action
+//   * every new term gets one plain-English line where it first appears
+//   * hints follow the ladder: idea → tool → example (solution on request only)
+//   * the learner types a real command within 60 seconds of any mission
+// ---------------------------------------------------------------------------
+
+export type MissionType = 'guided' | 'puzzle' | 'scenario' | 'playground'
+
+/**
+ * A win condition. Checks are evaluated against live sandbox state after
+ * every command — never string-matched against "the right command", so
+ * alternate correct paths (`cd ~/dojo` vs `cd /home/tux/dojo`) both pass.
+ * Patterns are plain strings interpreted as RegExp (keeps content JSON-safe).
+ */
+export type Check =
+  | { kind: 'cmdRan'; pattern: string }
+  | { kind: 'cwdIs'; path: string }
+  | { kind: 'fileExists'; path: string; fileKind?: 'file' | 'dir' }
+  | { kind: 'fileMissing'; path: string }
+  | { kind: 'fileContains'; path: string; pattern: string }
+  | { kind: 'outputMatches'; pattern: string }
+  | { kind: 'exitCodeIs'; code: number }
+  | { kind: 'allOf'; checks: Check[] }
+
+export interface HintLadder {
+  /** nudge 1: point at the idea, no tool names */
+  idea: string
+  /** nudge 2: name the tool / command */
+  tool: string
+  /** nudge 3: show a similar or exact example */
+  example: string
+  /** the full answer, shown only on explicit request */
+  solution: string
+}
+
+export interface Step {
+  id: string
+  /** one action, one or two lines max */
+  text: string
+  check: Check
+  hints: HintLadder
+}
+
+export interface Goal {
+  /** what "done" means, stated as an outcome (puzzle/scenario missions) */
+  text: string
+  check: Check
+  hints: HintLadder
+}
+
+export interface Mission {
+  id: string
+  chapterId: string
+  type: MissionType
+  title: string
+  emoji: string
+  /** 1–3 short lines of story. Optional for guided missions. */
+  story?: string[]
+  /** 1–4 short briefing blocks shown before the terminal takes over */
+  briefing: string[]
+  /** lines printed inside the terminal on first boot of this mission */
+  motd?: string[]
+  /** extra files layered onto the base island (content: string = file) */
+  seed?: Record<string, unknown>
+  /** guided missions use steps; puzzle/scenario use goal */
+  steps?: Step[]
+  goal?: Goal
+  xp: number
+  /** playground missions: suggested experiments instead of steps */
+  suggestions?: string[]
+}
+
+export interface Chapter {
+  id: string
+  title: string
+  emoji: string
+  blurb: string
+  /** missions shipped in this slice */
+  missions: Mission[]
+  /** titles announced on the map for missions still to be written */
+  planned?: string[]
+  /** when true, the whole chapter is locked on the map */
+  locked?: boolean
+}

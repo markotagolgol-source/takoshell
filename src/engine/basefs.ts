@@ -1,0 +1,102 @@
+// ---------------------------------------------------------------------------
+// basefs.ts — the seed filesystem every mission starts from (mission seeds
+// layer on top). Small enough to serialize instantly, believable enough that
+// `ls /` and `cat /etc/os-release` feel like the real thing.
+// ---------------------------------------------------------------------------
+
+import { Fs, FsNode, FsSpec } from './fs'
+
+const USR_BIN = [
+  'awk', 'basename', 'bash', 'cat', 'chmod', 'chown', 'clear', 'cp', 'cut', 'date', 'df',
+  'diff', 'du', 'echo', 'env', 'find', 'grep', 'head', 'hostname', 'id', 'kill', 'less',
+  'ln', 'ls', 'man', 'mkdir', 'mv', 'nano', 'ping', 'pwd', 'rm', 'rmdir', 'sed', 'sleep',
+  'sort', 'tail', 'tar', 'touch', 'tr', 'true', 'false', 'uname', 'uniq', 'vim', 'wc',
+  'wget', 'which', 'whoami', 'curl',
+]
+
+const SYSLOG = `Dec 17 06:25:01 shellfu systemd[1]: Started Daily apt download activities.
+Dec 17 06:25:01 shellfu systemd[1]: Reached target Timers.
+Dec 17 07:17:01 shellfu CRON[4123]: (root) CMD (cd / && run-parts --report /etc/cron.hourly)
+Dec 17 08:02:33 shellfu kernel: [  249.881] tux-tty0: shell session opened for user tux
+Dec 17 08:02:33 shellfu systemd-logind[912]: New session 7 of user tux.
+Dec 17 08:02:34 shellfu motd[990]: welcome to shellfu os — practice kindly.
+`
+
+const BOOT_LOG = `[    0.000000] Linux version 6.6.6-shellfu (builder@shellfu)
+[    0.128394] penguin-power: flipper thermal OK
+[    0.412001] fishd: schools detected on eth0
+[    0.883210] systemd[1]: Reached target Basic System.
+[    1.104532] systemd[1]: Started sensei.service — whisper hints to the stuck.
+[    1.310944] systemd[1]: Reached target Good Vibes.
+`
+
+const OS_RELEASE = `PRETTY_NAME="ShellFu OS 1.0 (Curious Cuttlefish)"
+NAME="ShellFu OS"
+VERSION_ID="1.0"
+ID=shellfu
+HOME_URL="https://shellfu.local"
+`
+
+function buildSpec(): FsSpec {
+  const bin: FsSpec = {}
+  for (const b of USR_BIN) bin[b] = { kind: 'file', content: '', mode: 0o755, uid: 'root', gid: 'root' }
+
+  return {
+    bin: {},
+    boot: { grub: {} },
+    dev: {
+      null: { kind: 'file', content: '', mode: 0o666, uid: 'root', gid: 'root' },
+      random: { kind: 'file', content: '', mode: 0o666, uid: 'root', gid: 'root' },
+    },
+    etc: {
+      hostname: 'shellfu\n',
+      hosts: '127.0.0.1\tlocalhost\n127.0.1.1\tshellfu\n',
+      'os-release': OS_RELEASE,
+      passwd:
+        'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n' +
+        'www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\ntux:x:1000:1000:Tux Penguin:/home/tux:/bin/bash\n',
+      group:
+        'root:x:0:\ndaemon:x:1:\nwww-data:x:33:\nsudo:x:27:tux\ntux:x:1000:\n',
+      shells: '/bin/sh\n/bin/bash\n/bin/shellfu\n',
+    },
+    home: {
+      tux: {
+        Documents: {},
+        Downloads: {},
+        Music: {},
+        Pictures: {},
+        '.bashrc':
+          '# ~/.bashrc — your shell reads this every time it starts\nexport PS1="\\u@\\h:\\w\\$ "\nalias ll="ls -alF"\n',
+        '.profile': '# sourced at login\n[ -n "$BASH_VERSION" ] && . ~/.bashrc\n',
+      },
+    },
+    proc: {
+      version: 'Linux version 6.6.6-shellfu (builder@shellfu) #1 SMP\n',
+      cpuinfo: 'model name\t: PenguinFlipper 3000 (virtual, kind)\ncpu cores\t: 1\n',
+      uptime: '1337.42 4200.00\n',
+    },
+    root: { kind: 'dir', mode: 0o700, uid: 'root', gid: 'root' },
+    tmp: { kind: 'dir', mode: 0o777, uid: 'root', gid: 'root' },
+    usr: { bin, share: { doc: {} }, local: { bin: {} } },
+    var: {
+      log: {
+        'syslog': SYSLOG,
+        'boot.log': BOOT_LOG,
+      },
+      www: { kind: 'dir', uid: 'www-data', gid: 'www-data' },
+    },
+  }
+}
+
+export function baseFs(): Fs {
+  const fs = Fs.fromSpec(buildSpec(), 'root')
+  // the home directory belongs to its human (well, penguin)
+  const fixHome = (node: FsNode): void => {
+    node.uid = 'tux'
+    node.gid = 'tux'
+    for (const c of node.children) fixHome(c)
+  }
+  const home = fs.tryGet('/home/tux')
+  if (home) fixHome(home)
+  return fs
+}

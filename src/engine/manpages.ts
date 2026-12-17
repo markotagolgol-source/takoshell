@@ -1,0 +1,340 @@
+// ---------------------------------------------------------------------------
+// manpages.ts — short, friendly manual pages. Real man pages overwhelm
+// beginners; these keep NAME / SYNOPSIS / DESCRIPTION / EXAMPLES and a
+// playable tone while staying accurate.
+// ---------------------------------------------------------------------------
+
+export interface ManPage {
+  name: string
+  synopsis: string
+  description: string[]
+  options?: [string, string][]
+  examples?: [string, string][]
+  note?: string
+}
+
+export const MAN_PAGES: Record<string, ManPage> = {
+  man: {
+    name: 'man — read the manual for a command',
+    synopsis: 'man COMMAND',
+    description: [
+      'Shows the manual page for COMMAND.',
+      'The manual is the oldest help system in computing. Reading it is a',
+      'superpower: the answer is usually one `man` away.',
+    ],
+    examples: [
+      ['man ls', 'read everything about ls'],
+      ['man man', 'yes, the manual has a manual'],
+    ],
+    note: 'Scroll with j / k (or arrows). Quit with q. You are allowed to quit. Everyone does.',
+  },
+  ls: {
+    name: 'ls — list directory contents',
+    synopsis: 'ls [-a] [-l] [-h] [PATH...]',
+    description: [
+      'Lists what is inside a directory (or details about a file).',
+      'With no arguments, lists the current directory.',
+    ],
+    options: [
+      ['-a', 'show ALL entries, including hidden ones (hidden = name starts with a dot)'],
+      ['-l', 'long format: permissions, owner, size, date'],
+      ['-h', 'with -l: human-readable sizes (4.0K instead of 4096)'],
+    ],
+    examples: [
+      ['ls', "what's here?"],
+      ['ls -a', 'reveal the hidden files'],
+      ['ls -lh /var/log', 'details on the log directory, readable sizes'],
+    ],
+  },
+  cd: {
+    name: 'cd — change directory (move somewhere else)',
+    synopsis: 'cd [PATH]',
+    description: [
+      'Moves you to PATH. With no argument, goes home (~).',
+      'cd - jumps back to wherever you just were.',
+    ],
+    examples: [
+      ['cd /var/log', 'go to the logs'],
+      ['cd ..', 'up one level'],
+      ['cd', 'go home'],
+    ],
+    note: 'Two dots (..) mean "the parent directory". One dot (.) means "right here".',
+  },
+  pwd: {
+    name: 'pwd — print working directory (where am I?)',
+    synopsis: 'pwd',
+    description: ['Prints the full path of the directory you are currently in.'],
+    examples: [['pwd', 'prints something like /home/tux']],
+  },
+  mkdir: {
+    name: 'mkdir — make a directory',
+    synopsis: 'mkdir [-p] NAME...',
+    description: ['Creates a new directory (a folder).'],
+    options: [['-p', 'also create missing parent directories; never complain if it exists']],
+    examples: [
+      ['mkdir dojo', 'create a directory called dojo here'],
+      ['mkdir -p quests/chapter1/act1', 'create a whole path at once'],
+    ],
+  },
+  touch: {
+    name: 'touch — create an empty file (or refresh a timestamp)',
+    synopsis: 'touch FILE...',
+    description: [
+      'If FILE does not exist, creates an empty file.',
+      'If it exists, updates its modification time (contents unchanged).',
+    ],
+    examples: [['touch notes.txt', 'an empty file appears']],
+  },
+  rm: {
+    name: 'rm — remove files or directories',
+    synopsis: 'rm [-r] [-f] NAME...',
+    description: [
+      'Deletes files. There is no trash can. What rm removes is gone.',
+      'In this sandbox, a reset always brings everything back — practice freely.',
+    ],
+    options: [
+      ['-r', 'recursive: delete directories and everything inside'],
+      ['-f', 'force: never ask, never complain about missing files'],
+    ],
+    examples: [
+      ['rm junk.txt', 'delete one file'],
+      ['rm -r oldbuild', 'delete a directory and its contents'],
+    ],
+    note: 'On real systems rm -rf is the famous foot-gun. Here it is just a cat with no claws.',
+  },
+  cp: {
+    name: 'cp — copy files and directories',
+    synopsis: 'cp [-r] SOURCE... DEST',
+    description: ['Copies files. To copy a directory and its contents, use -r.'],
+    options: [['-r', 'recursive: copy directories too']],
+    examples: [
+      ['cp notes.txt backup.txt', 'copy a file'],
+      ['cp -r quests quests_backup', 'copy a whole directory'],
+    ],
+  },
+  mv: {
+    name: 'mv — move or rename files',
+    synopsis: 'mv SOURCE... DEST',
+    description: [
+      'Moves files to DEST. If DEST is a new name in the same directory,',
+      'that is a rename. Same trick, two names.',
+    ],
+    examples: [
+      ['mv draft.txt final.txt', 'rename'],
+      ['mv final.txt ~/quests/', 'move into your quests folder'],
+    ],
+  },
+  cat: {
+    name: 'cat — print a file to the screen',
+    synopsis: 'cat [-n] FILE...',
+    description: [
+      'Prints file contents, end to end. Named for catenate (to chain),',
+      'not for the animal. The animal is a bonus.',
+    ],
+    options: [['-n', 'number the lines']],
+    examples: [['cat scroll.txt', 'read a file'], ['cat -n script.sh', 'read with line numbers']],
+    note: 'For big files prefer less or: cat file | head.',
+  },
+  echo: {
+    name: 'echo — print text',
+    synopsis: 'echo [-n] [-e] TEXT...',
+    description: ['Prints its arguments. The hello world of every shell course.'],
+    options: [['-n', 'no newline at the end'], ['-e', 'interpret escapes like \\n and \\t']],
+    examples: [
+      ['echo hello', 'prints: hello'],
+      ['echo "two  spaces  kept"', 'quotes preserve spacing'],
+      ['echo $HOME', 'variables are expanded first'],
+    ],
+  },
+  grep: {
+    name: 'grep — search text for lines matching a pattern',
+    synopsis: 'grep [-i] [-v] [-n] [-c] [-q] [-r] PATTERN [FILE...]',
+    description: [
+      'Prints every line that matches PATTERN (a regular expression).',
+      'grep is the single most useful text tool in Linux. Learn it well.',
+    ],
+    options: [
+      ['-i', 'ignore case'],
+      ['-v', 'invert: show lines that do NOT match'],
+      ['-n', 'show line numbers'],
+      ['-c', 'count matching lines instead of printing them'],
+      ['-q', 'quiet: no output, just exit code (for scripts)'],
+      ['-r', 'recursive: search whole directories'],
+    ],
+    examples: [
+      ['grep error app.log', 'show the error lines'],
+      ['grep -i todo notes.md', 'case-insensitive search'],
+      ['grep -c fail /var/log/syslog', 'how many failures?'],
+    ],
+    note: 'Exit codes matter: 0 = found something, 1 = nothing found. Scripts live off this.',
+  },
+  head: {
+    name: 'head — print the first lines',
+    synopsis: 'head [-n N] [FILE...]',
+    description: ['Prints the first 10 lines (or N lines with -n).'],
+    examples: [['head -n 3 big.log', 'just the first 3 lines']],
+  },
+  tail: {
+    name: 'tail — print the last lines',
+    synopsis: 'tail [-n N] [FILE...]',
+    description: ['Prints the last 10 lines (or N lines with -n).'],
+    examples: [['tail -n 5 /var/log/syslog', 'the most recent log lines']],
+  },
+  wc: {
+    name: 'wc — count lines, words, characters',
+    synopsis: 'wc [-l] [-w] [-c] [FILE...]',
+    description: ['Word count. Prints lines, words, and bytes; flags pick columns.'],
+    options: [['-l', 'lines only'], ['-w', 'words only'], ['-c', 'bytes only']],
+    examples: [['wc -l poem.txt', 'how many lines?'], ['ls | wc -l', 'how many things are here?']],
+  },
+  sort: {
+    name: 'sort — sort lines',
+    synopsis: 'sort [-n] [-r] [-u] [FILE...]',
+    description: ['Sorts lines alphabetically by default.'],
+    options: [['-n', 'numeric order (2 before 10)'], ['-r', 'reverse'], ['-u', 'unique: drop duplicates']],
+    examples: [['sort names.txt', 'alphabetical'], ['du | sort -nr', 'biggest first (later!)']],
+  },
+  uniq: {
+    name: 'uniq — filter repeated adjacent lines',
+    synopsis: 'uniq [-c] [-d] [-u] [FILE]',
+    description: [
+      'Collapses runs of identical ADJACENT lines into one.',
+      'That is why the classic combo is: sort | uniq -c',
+    ],
+    options: [['-c', 'prefix each line with its count'], ['-d', 'only show lines that repeat'], ['-u', 'only show lines that appear once']],
+    examples: [['sort votes.txt | uniq -c | sort -nr', 'the classic vote tally pipeline']],
+  },
+  cut: {
+    name: 'cut — slice columns out of each line',
+    synopsis: 'cut -d DELIM -f LIST [FILE...]   |   cut -c LIST [FILE...]',
+    description: ['Cuts selected fields (-f, split by DELIM) or characters (-c).'],
+    options: [['-d', 'field delimiter (default is TAB)'], ['-f', 'field list: 1, 2,4, 2-5'], ['-c', 'character positions: 1-5,8']],
+    examples: [
+      ["cut -d: -f1 /etc/passwd", 'first field of every passwd line: usernames'],
+      ['cut -c1-3 letters.txt', 'first three letters of every line'],
+    ],
+  },
+  tr: {
+    name: 'tr — translate or delete characters',
+    synopsis: 'tr SET1 SET2   |   tr -d SET1',
+    description: ['Reads standard input only. Maps characters from SET1 to SET2.'],
+    options: [['-d', 'delete the characters in SET1']],
+    examples: [
+      ["echo shout | tr 'a-z' 'A-Z'", 'SHOUT'],
+      ["tr -d '\\n' < file", 'glue all lines together'],
+    ],
+  },
+  chmod: {
+    name: 'chmod — change permission bits',
+    synopsis: 'chmod MODE FILE...',
+    description: [
+      'MODE can be numeric (755) or symbolic (u+x, go-r).',
+      'Each file carries nine bits: read/write/execute for user/group/others.',
+      'r=4, w=2, x=1 — add them per trio: 7 = rwx, 6 = rw-, 5 = r-x.',
+    ],
+    examples: [
+      ['chmod +x script.sh', 'make a script executable'],
+      ['chmod 644 notes.txt', 'rw- for you, r-- for everyone else'],
+      ['chmod 700 secrets/', 'nobody but you gets in'],
+    ],
+  },
+  chown: {
+    name: 'chown — change file ownership',
+    synopsis: 'chown USER[:GROUP] FILE...',
+    description: ['Transfers a file to another user. Usually needs sudo.'],
+    examples: [['sudo chown www-data report.html', 'give the file to www-data']],
+  },
+  sudo: {
+    name: 'sudo — run a command as root (the superuser)',
+    synopsis: 'sudo COMMAND',
+    description: [
+      'Root can do anything: read any file, change any owner, install packages.',
+      'sudo borrows that power for one command.',
+    ],
+    examples: [['sudo apt install cowsay', 'install a package (needs root)'],
+    ],
+    note: 'With great power comes great responsibility. Also: the cow is worth it.',
+  },
+  ps: {
+    name: 'ps — list processes',
+    synopsis: 'ps aux',
+    description: [
+      'Shows the programs currently running on the machine.',
+      'aux is a classic combo: all users, full details, including background.',
+    ],
+    examples: [['ps aux', 'see everything running'], ['ps aux | grep nginx', 'is nginx running?']],
+  },
+  kill: {
+    name: 'kill — stop a process by id',
+    synopsis: 'kill [-9] PID',
+    description: [
+      'Politely asks a process (PID) to stop. Default signal is TERM.',
+      'kill -9 does not ask. It is the fire alarm.',
+    ],
+    examples: [['kill 1234', 'politely stop process 1234'], ['kill -9 1234', 'stop it RIGHT NOW']],
+  },
+  apt: {
+    name: 'apt — install and manage packages',
+    synopsis: 'apt update | apt search TERM | apt install PKG | apt remove PKG',
+    description: [
+      'Downloads and installs software from the package repositories.',
+      'The repository is a catalog of programs your distro has curated.',
+    ],
+    examples: [
+      ['sudo apt update', 'refresh the catalog'],
+      ['apt search cow', 'find cow-related software (there is some)'],
+      ['sudo apt install cowsay', 'install the famous talking cow'],
+    ],
+  },
+  curl: {
+    name: 'curl — fetch a URL from the network',
+    synopsis: 'curl URL',
+    description: ['Downloads the content at URL and prints it.'],
+    examples: [['curl http://shellfu.io', 'print a web page into your terminal']],
+  },
+  nano: {
+    name: 'nano — a small, friendly text editor',
+    synopsis: 'nano FILE',
+    description: [
+      'Opens FILE for editing. The shortcuts are written at the bottom of the',
+      'screen, which is why beginners survive nano.',
+    ],
+    examples: [['nano todo.txt', 'edit (or create) todo.txt']],
+    note: 'Write out with Ctrl+O (Enter), exit with Ctrl+X. That is 90% of nano.',
+  },
+  vim: {
+    name: 'vim — a modal text editor (a way of life)',
+    synopsis: 'vim FILE',
+    description: [
+      'Vim has modes: NORMAL for commands, INSERT (i) for typing.',
+      'Exit with Esc, then :wq and Enter (write + quit).',
+      'Generations of sysadmins have panicked here first. You will be fine.',
+    ],
+    examples: [['vim notes.txt', 'open the editor']],
+    note: 'If you are ever trapped: Esc, then type :q! and press Enter. You are free.',
+  },
+  history: {
+    name: 'history — show commands you have typed',
+    synopsis: 'history',
+    description: ['Numbered list of your recent commands.'],
+    examples: [['history', 'look at your past'], ['!3', 're-run command number 3 (up to you)']],
+  },
+  export: {
+    name: 'export — put a variable into the environment',
+    synopsis: 'export NAME=VALUE',
+    description: ['Environment variables travel to every program you run.'],
+    examples: [['export GREETING=hi', 'set it'], ['echo $GREETING', 'use it']],
+  },
+  uname: {
+    name: 'uname — print system information',
+    synopsis: 'uname [-a]',
+    description: ['Tells you the kernel name and version. -a tells you everything.'],
+    examples: [['uname -a', 'the full story of this machine']],
+  },
+  which: {
+    name: 'which — find where a command lives',
+    synopsis: 'which COMMAND',
+    description: ['Prints the full path of the program that would run.'],
+    examples: [['which ls', 'usually /usr/bin/ls or /bin/ls']],
+  },
+}

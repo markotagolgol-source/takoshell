@@ -1,0 +1,311 @@
+// ---------------------------------------------------------------------------
+// engine.test.ts — behavior tests for the virtual Linux engine: parse,
+// filesystem semantics, pipes/redirects, permissions, scripting, exit codes.
+// These assert REAL bash-like behavior, because "the commands feel real" is
+// the product's core promise.
+// ---------------------------------------------------------------------------
+
+import { describe, expect, it } from 'vitest'
+import { baseFs } from '../src/engine/basefs'
+import { Fs, FsError, modeString, permOf } from '../src/engine/fs'
+import { ParseIncompleteError, ParseSyntaxError, parse } from '../src/engine/parse'
+import { ShellSession } from '../src/engine/shell'
+import { expandGlob } from '../src/engine/glob'
+
+function makeSess(seed?: Record<string, unknown>): ShellSession {
+  const sess = new ShellSession(baseFs())
+  if (seed) {
+    const home = sess.fs.tryGet('/home/tux')!
+    sess.fs.applySpec(home, seed as never, 'tux')
+  }
+  return sess
+}
+
+async function run(sess: ShellSession, line: string): Promise<string> {
+  const chunks: string[] = []
+  await sess.runLine(line, { out: (s) => chunks.push(s) })
+  return chunks.join('')
+}
+
+describe('parser', () => {
+  it('parses simple commands, pipes, and logic', () => {
+    expect(parse('ls -l foo').type).toBe('simple')
+    expect(parse('cat a | grep b | wc -l').type).toBe('pipeline')
+    expect(parse('true && echo hi || echo bye').type).toBe('andor')
+  })
+
+  it('rejects garbage with a syntax error', () => {
+    expect(() => parse('ls | | wc')).toThrow(ParseSyntaxError)
+    expect(() => parse('fi')).toThrow(ParseSyntaxError)
+  })
+
+  it('flags incomplete input for the PS2 continuation prompt', () => {
+    expect(() => parse('echo "unterminated')).toThrow(ParseIncompleteError)
+    expect(() => parse('if true')).toThrow(ParseIncompleteError)
+  })
+
+  it('keeps quoted strings intact', async () => {
+    const sess = makeSess()
+    expect(await run(sess, 'echo "a  b   c"')).toBe('a  b   c\n')
+    expect(await run(sess, "echo 'no $HOME expansion'")).toBe('no $HOME expansion\n')
+  })
+})
+
+describe('filesystem', () => {
+  it('normalizes tricky paths', () => {
+    const fs = baseFs()
+    expect(fs.resolve('/home/tux', './Pictures/../Documents')).toBe('/home/tux/Documents')
+    expect(fs.resolve('/home/tux', '../../etc')).toBe('/etc')
+    expect(fs.resolve('/', 'home/tux')).toBe('/home/tux')
+  })
+
+  it('enforces permissions like the real thing', () => {
+    const fs = baseFs()
+    // traversal into /root is blocked for tux (x bit), allowed for root
+    expect(() => fs.get('/root/anything', 'tux')).toThrow(FsError)
+    expect(() => fs.get('/root', 'root')).not.toThrow()
+    const root = fs.get('/root', 'root')
+    expect(permOf(root, 'tux').x).toBe(false)
+    expect(permOf(root, 'tux').r).toBe(false)
+    expect(permOf(root, 'root').r).toBe(true)
+  })
+
+  it('serializes and hydrates losslessly', () => {
+    const fs = baseFs()
+    const json = fs.serialize()
+    const fs2 = Fs.hydrate(json)
+    expect(fs2.serialize()).toBe(json)
+    expect(fs2.tryGet('/etc/passwd')?.content).toMatch(/tux:x:1000/)
+  })
+
+  it('moves and copies trees', () => {
+    const sess = makeSess()
+    sess.fs.mkdir('/home/tux/a/b', { recursive: true })
+    sess.fs.createFile('/home/tux/a/b/f.txt', 'data')
+    sess.fs.copy('/home/tux/a', '/home/tux/copy', { recursive: true })
+    expect(sess.fs.tryGet('/home/tux/copy/b/f.txt')?.content).toBe('data')
+    sess.fs.move('/home/tux/a', '/home/tux/renamed')
+    expect(sess.fs.tryGet('/home/tux/a')).toBeNull()
+    expect(sess.fs.tryGet('/home/tux/renamed/b/f.txt')).not.toBeNull()
+  })
+})
+
+describe('core commands', () => {
+  it('pwd/cd behave', async () => {
+    const sess = makeSess()
+    await run(sess, 'cd /var/log')
+    expect(await run(sess, 'pwd')).toBe('/var/log\n')
+    await run(sess, 'cd')
+    expect(sess.cwd).toBe('/home/tux')
+    await run(sess, 'cd -')
+    expect(sess.cwd).toBe('/var/log')
+  })
+
+  it('mkdir and errors match bash style', async () => {
+    const sess = makeSess()
+    const err: string[] = []
+    const rc = await sess.runLine('mkdir /home/tux/dojo', { err: (s) => err.push(s) })
+    expect(rc).toBe(0)
+    const rc2 = await sess.runLine('mkdir /home/tux/dojo', { err: (s) => err.push(s) })
+    expect(rc2).toBe(1)
+    expect(err.join('')).toMatch(/File exists/)
+    await sess.runLine('mkdir -p /home/tux/deep/nest')
+    expect(sess.fs.exists('/home/tux/deep/nest')).toBe(true)
+  })
+
+  it('ls -l prints long format', async () => {
+    const sess = makeSess({ 'notes.txt': 'hello' })
+    const outp = await run(sess, 'ls -l /home/tux')
+    expect(outp).toMatch(/-rw-r--r--/)
+    expect(outp).toMatch(/notes\.txt/)
+    expect(outp).toMatch(/total /)
+  })
+
+  it('rm protects the cwd and /', async () => {
+    const sess = makeSess()
+    const err: string[] = []
+    await sess.runLine('rm -r /', { err: (s) => err.push(s) })
+    expect(err.join('')).toMatch(/standing in|refusing/)
+    expect(sess.fs.exists('/etc')).toBe(true)
+  })
+
+  it('cat concatenates files', async () => {
+    const sess = makeSess({ a: 'one\n', b: 'two\n' })
+    expect(await run(sess, 'cat a b')).toBe('one\ntwo\n')
+  })
+})
+
+describe('pipes and redirection', () => {
+  const seed = {
+    'app.log': [
+      'INFO boot ok',
+      'ERROR disk almost full',
+      'INFO user logged in',
+      'ERROR disk really full',
+      'WARN who unplugged the fish tank',
+    ].join('\n'),
+  }
+
+  it('grep finds and counts', async () => {
+    const sess = makeSess(seed)
+    expect(await run(sess, 'grep ERROR app.log | wc -l')).toBe('2\n')
+    expect(await run(sess, 'grep -c ERROR app.log')).toBe('2\n')
+    expect(await run(sess, 'grep -i error app.log | head -n 1')).toBe('ERROR disk almost full\n')
+  })
+
+  it('grep -v inverts, exit codes follow grep semantics', async () => {
+    const sess = makeSess(seed)
+    expect(await run(sess, 'grep -v INFO app.log | wc -l')).toBe('3\n')
+    const rcFound = await sess.runLine('grep ERROR app.log')
+    expect(rcFound).toBe(0)
+    const rcNone = await sess.runLine('grep NOPE app.log')
+    expect(rcNone).toBe(1)
+  })
+
+  it('redirects write and append', async () => {
+    const sess = makeSess()
+    await sess.runLine('echo line1 > /home/tux/out.txt')
+    expect(sess.fs.tryGet('/home/tux/out.txt')?.content).toBe('line1\n')
+    await sess.runLine('echo line2 >> /home/tux/out.txt')
+    expect(sess.fs.tryGet('/home/tux/out.txt')?.content).toBe('line1\nline2\n')
+    await sess.runLine('echo noise 2> /dev/null')
+  })
+
+  it('stdin redirect feeds commands', async () => {
+    const sess = makeSess(seed)
+    expect(await run(sess, 'wc -l < /home/tux/app.log')).toBe('5\n')
+  })
+
+  it('sort | uniq -c tally works like the classic', async () => {
+    const sess = makeSess({ votes: 'x\ny\nx\nx\nz\ny\n' })
+    const outp = await run(sess, 'sort votes | uniq -c')
+    expect(outp).toContain('3 x')
+    expect(outp).toContain('2 y')
+    expect(outp).toContain('1 z')
+  })
+
+  it('cut slices passwd fields like on a real server', async () => {
+    const sess = makeSess()
+    const outp = await run(sess, 'cut -d: -f1 /etc/passwd')
+    expect(outp.split('\n')).toContain('tux')
+    expect(outp.split('\n')).toContain('www-data')
+  })
+})
+
+describe('scripting', () => {
+  it('runs if/for scripts with variables and ${1:-default}', async () => {
+    const sess = makeSess()
+    sess.fs.createFile(
+      '/home/tux/greet.sh',
+      [
+        '#!/bin/bash',
+        'NAME=${1:-stranger}',
+        'if [ "$NAME" = "stranger" ]',
+        'then',
+        '  echo "hello stranger"',
+        'else',
+        '  echo "hello $NAME"',
+        'fi',
+        'for fruit in apple pear',
+        'do',
+        '  echo "fruit: $fruit"',
+        'done',
+      ].join('\n'),
+    )
+    expect(await run(sess, 'bash /home/tux/greet.sh')).toContain('hello stranger')
+    expect(await run(sess, 'bash /home/tux/greet.sh tux')).toContain('hello tux')
+    const loopOut = await run(sess, 'bash /home/tux/greet.sh tux')
+    expect(loopOut).toContain('fruit: apple')
+    expect(loopOut).toContain('fruit: pear')
+  })
+
+  it('counts with while loops and $(( )) arithmetic', async () => {
+    const sess = makeSess()
+    sess.fs.createFile(
+      '/home/tux/count.sh',
+      [
+        'COUNT=0',
+        'TOTAL=3',
+        'while [ "$COUNT" -lt "$TOTAL" ]',
+        'do',
+        '  echo "tick $COUNT"',
+        '  COUNT=$((COUNT+1))',
+        'done',
+        'echo done counting',
+      ].join('\n'),
+    )
+    const outp = await run(sess, 'bash /home/tux/count.sh')
+    expect(outp).toContain('tick 0')
+    expect(outp).toContain('tick 2')
+    expect(outp).not.toContain('tick 3')
+    expect(outp).toContain('done counting')
+  })
+
+  it('requires +x for direct execution and honors shebang', async () => {
+    const sess = makeSess()
+    sess.fs.createFile('/home/tux/tool.sh', '#!/bin/bash\necho ran-tool\n', { mode: 0o644 })
+    const err: string[] = []
+    const rc = await sess.runLine('/home/tux/tool.sh', { err: (s) => err.push(s) })
+    expect(rc).toBe(126)
+    expect(err.join('')).toMatch(/Permission denied/)
+    await sess.runLine('chmod +x /home/tux/tool.sh')
+    expect(await run(sess, '/home/tux/tool.sh')).toBe('ran-tool\n')
+  })
+
+  it('exit codes and $? work', async () => {
+    const sess = makeSess()
+    await sess.runLine('false')
+    expect(await run(sess, 'echo $?')).toBe('1\n')
+    await sess.runLine('true')
+    expect(await run(sess, 'echo $?')).toBe('0\n')
+    expect(await run(sess, 'false || echo saved')).toBe('saved\n')
+    const rc = await sess.runLine('false && echo never')
+    expect(rc).toBe(1)
+  })
+
+  it('while loops with command substitution terminate', async () => {
+    const sess = makeSess()
+    sess.fs.createFile(
+      '/home/tux/watch.sh',
+      ['echo 0 > /home/tux/state', 'while [ "$(cat /home/tux/state)" = "0" ]', 'do', '  echo "waiting…"', '  echo 1 > /home/tux/state', 'done', 'echo finished'].join('\n'),
+    )
+    const outp = await run(sess, 'bash /home/tux/watch.sh')
+    expect(outp).toContain('waiting…')
+    expect(outp).toContain('finished')
+  })
+})
+
+describe('globs', () => {
+  it('expands * without crossing / or matching dotfiles', () => {
+    const sess = makeSess({ a: '1', b: '2', '.secret': 'x', sub: { c: '3' } as never })
+    const matches = expandGlob(sess.fs, '/home/tux', '*.txt', 'tux')
+    expect(matches).toEqual(['*.txt']) // no match → literal, bash style
+    const all = expandGlob(sess.fs, '/home/tux', '*', 'tux')
+    expect(all).toContain('a')
+    expect(all).toContain('b')
+    expect(all).not.toContain('.secret')
+    expect(all).toContain('sub')
+  })
+})
+
+describe('the sandbox is sacred', () => {
+  it('nothing escapes: serialize→hydrate round trip stays self-contained', async () => {
+    const sess = makeSess()
+    await sess.runLine('mkdir -p /home/tux/mess && touch /home/tux/mess/x')
+    const restored = ShellSession.restoreState(sess.serializeState())
+    expect(restored.fs.exists('/home/tux/mess/x')).toBe(true)
+    // and mutating the restored copy never touches the original
+    await run(restored, 'rm -r /home/tux/mess')
+    expect(sess.fs.exists('/home/tux/mess')).toBe(true)
+  })
+})
+
+describe('permissions', () => {
+  it('chmod + numeric modes behave', async () => {
+    const sess = makeSess({ 'notes.txt': 'hello' })
+    await sess.runLine('chmod 600 /home/tux/notes.txt')
+    expect(modeString(sess.fs.get('/home/tux/notes.txt')!)).toBe('-rw-------')
+    await sess.runLine('chmod 755 /home/tux/notes.txt')
+    expect(modeString(sess.fs.get('/home/tux/notes.txt')!)).toBe('-rwxr-xr-x')
+  })
+})

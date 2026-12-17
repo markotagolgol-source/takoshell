@@ -1,0 +1,333 @@
+import { useEffect, useRef, useState } from 'react'
+import { getMission } from '../content/registry'
+import { HintLadder, Step } from '../content/types'
+import { useGame } from '../game/GameContext'
+import { baseFs } from '../engine/basefs'
+import { InteractiveShell } from '../engine/interactive'
+import { CommandEvent, ShellSession } from '../engine/shell'
+import { missionSave } from '../game/save'
+import { TerminalPane } from './Terminal'
+import { BADGES } from '../game/progression'
+
+export function MissionScreen({ missionId, onBack }: { missionId: string; onBack: () => void }) {
+  const game = useGame()
+  const mission = getMission(missionId)!
+  const save = game.save
+  const ms = missionSave(save, missionId)
+
+  const [interactive, setInteractive] = useState<InteractiveShell | null>(null)
+  const [resetKey, setResetKey] = useState(0)
+  const [stepsDone, setStepsDone] = useState(ms.stepsDone)
+  const [showComplete, setShowComplete] = useState(false)
+  const [stepPulse, setStepPulse] = useState(0)
+  const sessRef = useRef<ShellSession | null>(null)
+  const handleCommandRef = useRef<(evt: CommandEvent) => void>(() => {})
+
+  const totalSteps = mission.steps?.length ?? 0
+  const missionWasDone = ms.status === 'done'
+
+  useEffect(() => {
+    // Build (or restore) the sandbox for this mission.
+    let sess: ShellSession
+    try {
+      const snapshot = game.save.missions[missionId]?.vm
+      sess = snapshot ? ShellSession.restoreState(snapshot) : new ShellSession(baseFs())
+    } catch {
+      sess = new ShellSession(baseFs())
+    }
+    if (mission.seed) {
+      const home = sess.fs.tryGet('/home/tux')
+      if (home) sess.fs.applySpec(home, mission.seed as Record<string, never>, 'tux')
+    }
+    sessRef.current = sess
+
+    const shell = new InteractiveShell(sess, {
+      motd: mission.motd,
+      onCommand: (evt) => handleCommandRef.current(evt),
+    })
+    shell.onTab = () => game.awardBadge('tab-master')
+    setInteractive(shell)
+    return () => {
+      sessRef.current = null
+      setInteractive(null)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missionId, resetKey])
+
+  handleCommandRef.current = (evt: CommandEvent) => {
+    const sess = sessRef.current
+    if (!sess) return
+    const outcome = game.recordCommand(mission, sess, evt)
+    if (outcome.stepsJustCompleted > 0) {
+      setStepsDone(outcome.stepsDone)
+      setStepPulse((p) => p + 1)
+    }
+    if (outcome.missionCompleted) {
+      setShowComplete(true)
+    }
+  }
+
+  const doReset = () => {
+    game.resetMission(missionId)
+    setShowComplete(false)
+    setStepsDone(0)
+    setResetKey((k) => k + 1)
+  }
+
+  const currentStep: Step | null = mission.steps && stepsDone < totalSteps ? mission.steps[stepsDone] : null
+
+  return (
+    <div className="mission-screen">
+      <header className="topbar mission-topbar">
+        <button className="btn btn-ghost btn-small" onClick={onBack}>
+          ← Island map
+        </button>
+        <div className="mission-title">
+          <span>{mission.emoji}</span>
+          <b>{mission.title}</b>
+          <span className="mission-type-chip">
+            {mission.type} · {mission.xp} XP
+          </span>
+        </div>
+        <button className="btn btn-ghost btn-small" onClick={doReset} title="One-click sandbox reset — nothing to fear">
+          ↺ Reset sandbox
+        </button>
+      </header>
+
+      <div className="mission-grid">
+        <aside className="mission-panel">
+          {mission.story && (
+            <div className="story card">
+              {mission.story.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          )}
+          {mission.briefing.length > 0 && (
+            <div className="briefing card">
+              {mission.briefing.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          )}
+
+          {mission.steps && (
+            <div className="steps card">
+              <div className="steps-head">
+                <h3>Quest log</h3>
+                <span className="dim">
+                  {Math.min(stepsDone, totalSteps)}/{totalSteps}
+                </span>
+              </div>
+              {mission.steps.map((s, i) => {
+                const state = i < stepsDone ? 'done' : i === stepsDone ? 'current' : 'future'
+                return (
+                  <div key={s.id} className={`step ${state}`} data-testid={`step-${i}`}>
+                    <span className="step-marker">{i < stepsDone ? '✓' : i + 1}</span>
+                    <span className="step-text">{s.text}</span>
+                  </div>
+                )
+              })}
+              {missionWasDone && (
+                <p className="dim replay-note">Completed — replay freely, no XP twice, all glory twice.</p>
+              )}
+            </div>
+          )}
+
+          {mission.goal && (
+            <div className="goal card">
+              <h3>🎯 Goal</h3>
+              <p>{mission.goal.text}</p>
+            </div>
+          )}
+
+          {mission.suggestions && mission.suggestions.length > 0 && (
+            <div className="suggestions card">
+              <h3>Things to try</h3>
+              {mission.suggestions.map((s) => (
+                <code key={s}>{s}</code>
+              ))}
+            </div>
+          )}
+
+          {currentStep && (
+            <HintPanel
+              key={currentStep.id}
+              ladder={currentStep.hints}
+              hintsUsed={ms.hintsUsed}
+              onReveal={() => game.revealHint(missionId)}
+            />
+          )}
+        </aside>
+
+        <section className="terminal-wrap" onClick={(e) => e.stopPropagation()}>
+          {interactive ? (
+            <TerminalPane key={`${missionId}-${resetKey}`} interactive={interactive} />
+          ) : (
+            <div className="terminal-boot dim">waking the penguin…</div>
+          )}
+        </section>
+      </div>
+
+      {showComplete && (
+        <MissionComplete
+          missionTitle={mission.title}
+          emoji={mission.emoji}
+          xp={mission.xp}
+          hintsUsed={ms.hintsUsed}
+          badges={save.badges}
+          onBack={onBack}
+          onReplay={doReset}
+        />
+      )}
+      <div data-testid="step-pulse-sentinel" data-pulse={stepPulse} hidden />
+    </div>
+  )
+}
+
+function HintPanel({
+  ladder,
+  hintsUsed,
+  onReveal,
+}: {
+  ladder: HintLadder
+  hintsUsed: number
+  onReveal: () => void
+}) {
+  const [revealed, setRevealed] = useState(0)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const rungs = [ladder.idea, ladder.tool, ladder.example]
+
+  const reveal = () => {
+    setRevealed((r) => Math.min(3, r + 1))
+    onReveal()
+  }
+
+  return (
+    <div className="sensei card" data-testid="hint-panel">
+      <div className="sensei-head">
+        <span className="sensei-emoji">🥋</span>
+        <div>
+          <b>The Sensei</b>
+          <p className="dim">Stuck is a place, not a fate. Nudges, never spoilers.</p>
+        </div>
+      </div>
+      {revealed === 0 && (
+        <button className="btn btn-ghost btn-small" onClick={reveal}>
+          Ask for a nudge
+        </button>
+      )}
+      {rungs.slice(0, revealed).map((r, i) => (
+        <div key={i} className="sensei-rung" data-testid={`hint-${i + 1}`}>
+          <span className="sensei-rung-label dim">nudge {i + 1}</span>
+          {r}
+        </div>
+      ))}
+      {revealed > 0 && revealed < 3 && (
+        <button className="btn btn-ghost btn-small" onClick={reveal}>
+          Still stuck — nudge me harder
+        </button>
+      )}
+      {revealed >= 3 && (
+        <div className="sensei-solution-area">
+          {!showConfirm ? (
+            <button className="link-btn dim" onClick={() => setShowConfirm(true)}>
+              Show the full solution… (the treasure is sweeter if you dig)
+            </button>
+          ) : (
+            <div className="sensei-confirm">
+              <span>Sure? Solving it yourself is the good stuff.</span>
+              <div>
+                <button className="btn btn-ghost btn-small" onClick={() => { setRevealed(4); onReveal() }}>
+                  Yes, show me
+                </button>
+                <button className="btn btn-ghost btn-small" onClick={() => setShowConfirm(false)}>
+                  No, I'll fight on
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {revealed >= 4 && (
+        <pre className="solution" data-testid="solution">
+          {ladder.solution}
+        </pre>
+      )}
+    </div>
+  )
+}
+
+function MissionComplete({
+  missionTitle,
+  emoji,
+  xp,
+  hintsUsed,
+  badges,
+  onBack,
+  onReplay,
+}: {
+  missionTitle: string
+  emoji: string
+  xp: number
+  hintsUsed: number
+  badges: string[]
+  onBack: () => void
+  onReplay: () => void
+}) {
+  return (
+    <div className="overlay" data-testid="mission-complete">
+      <Confetti />
+      <div className="overlay-card complete-card">
+        <div className="complete-emoji">{emoji}</div>
+        <h2 className="pixel">MISSION COMPLETE</h2>
+        <p className="complete-title">{missionTitle}</p>
+        <div className="complete-xp">+{xp} XP</div>
+        <p className="dim">
+          {hintsUsed === 0
+            ? 'Flawless — no hints. The Sensei bows respectfully.'
+            : `Hints used: ${hintsUsed}. Asking is a skill. You did fine.`}
+        </p>
+        <div className="complete-badges">
+          {badges.map((b) => {
+            const def = BADGES.find((x) => x.id === b)
+            if (!def) return null
+            return (
+              <span key={b} className="badge-chip">
+                {def.emoji} {def.name}
+              </span>
+            )
+          })}
+        </div>
+        <div className="complete-actions">
+          <button className="btn btn-big" onClick={onBack}>
+            Back to the island map 🗺️
+          </button>
+          <button className="btn btn-ghost" onClick={onReplay}>
+            Replay from scratch
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Confetti() {
+  const pieces = Array.from({ length: 28 }, (_, i) => i)
+  const colors = ['#ffb454', '#4cd7d0', '#57d98a', '#6ea8fe', '#c792ea', '#ff6b6b']
+  return (
+    <div className="confetti" aria-hidden>
+      {pieces.map((i) => (
+        <span
+          key={i}
+          style={{
+            left: `${(i * 37) % 100}%`,
+            background: colors[i % colors.length],
+            animationDelay: `${(i % 7) * 0.12}s`,
+            animationDuration: `${1.8 + (i % 5) * 0.35}s`,
+          }}
+        />
+      ))}
+    </div>
+  )
+}

@@ -1,0 +1,76 @@
+// ---------------------------------------------------------------------------
+// save.ts — persistence. Local-first, no account: everything lives in this
+// browser's localStorage under one versioned key. Export/import gives the
+// learner a portable save file, so nothing is locked to a vendor.
+// ---------------------------------------------------------------------------
+
+const SAVE_KEY = 'shellfu.save.v1'
+
+export interface MissionSave {
+  status: 'in-progress' | 'done'
+  stepsDone: number
+  hintsUsed: number
+  /** serialized sandbox snapshot for mid-mission resume (JSON) */
+  vm?: string
+  completedAt?: number
+}
+
+export interface SaveData {
+  v: 1
+  started: boolean
+  xp: number
+  streakCount: number
+  lastPlayDay: string | null
+  missions: Record<string, MissionSave>
+  badges: string[]
+}
+
+export function defaultSave(): SaveData {
+  return {
+    v: 1,
+    started: false,
+    xp: 0,
+    streakCount: 0,
+    lastPlayDay: null,
+    missions: {},
+    badges: [],
+  }
+}
+
+export function loadSave(): SaveData | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY)
+    if (!raw) return null
+    const data = JSON.parse(raw)
+    if (data?.v !== 1) return null
+    return { ...defaultSave(), ...data }
+  } catch {
+    return null
+  }
+}
+
+export function persistSave(save: SaveData) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save))
+  } catch {
+    // storage full or blocked — the game still plays, just won't persist
+  }
+}
+
+export function eraseSave() {
+  try {
+    localStorage.removeItem(SAVE_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
+export function missionSave(save: SaveData, id: string): MissionSave {
+  return (
+    save.missions[id] ?? {
+      status: 'in-progress' as const,
+      stepsDone: 0,
+      hintsUsed: 0,
+    }
+  )
+}
