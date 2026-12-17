@@ -43,6 +43,15 @@ export function TerminalPane({ interactive }: { interactive: InteractiveShell })
     interactive.setTermSize(term.cols, term.rows)
     interactive.attach((s) => term.write(s))
 
+    // Dev-only automation hook: feeds the SAME input pipeline xterm's onData
+    // uses, so end-to-end tests drive the real session. Statically stripped
+    // from production builds (import.meta.env.DEV is a build-time constant).
+    if (import.meta.env.DEV) {
+      ;(window as unknown as Record<string, unknown>).__shellfu = {
+        feed: (t: string) => interactive.feed(t),
+      }
+    }
+
     const dataSub = term.onData((d) => interactive.feed(d))
     const onResize = () => {
       try {

@@ -127,12 +127,11 @@ export class InteractiveShell {
     // bracketed paste or pasted newlines: queue lines, execute one at a time
     let text = data.replace(/\x1b\[200~/g, '').replace(/\x1b\[201~/g, '')
     if (text.includes('\n') || text.includes('\r')) {
-      const parts = text.split(/\r?\n/)
+      const parts = text.split(/\r?\n|\r/)
       const first = parts.shift() ?? ''
-      this.queue.push(...parts.filter((p) => p.length > 0 || parts.length > 1))
+      this.queue.push(...parts)
       if (first.length > 0) this.insertText(first)
-      // if there was nothing before the first newline, just submit
-      if (first.length === 0) this.submit()
+      this.submit()
       return
     }
     this.feedKeys(text)
@@ -424,6 +423,8 @@ export class InteractiveShell {
       // man topics never need expansion — literal args suffice for the pager
       const topic = literalArg(ast, 1)
       if (topic && MAN_PAGES[topic]) {
+        // still report the command so game hooks (badges) see it
+        this.opts.onCommand?.({ line: combined, rc: 0, stdout: '', stderr: '' })
         this.enterPager(`man ${topic}`, renderManPlain(MAN_PAGES[topic], topic))
         this.drainQueue()
         return
@@ -444,8 +445,14 @@ export class InteractiveShell {
     return {
       io: {
         stdin: '',
-        out: (s: string) => this.emit(s),
-        err: (s: string) => this.emit(s),
+        out: (s: string) => {
+          this.emit(s)
+          cap.push(s)
+        },
+        err: (s: string) => {
+          this.emit(s)
+          capErr.push(s)
+        },
         tty: true,
         user: this.sess.user,
       } as any,
