@@ -124,13 +124,16 @@ export class InteractiveShell {
       return
     }
 
-    // bracketed paste or pasted newlines: queue lines, execute one at a time
+    // bracketed paste or pasted newlines: queue lines, execute one at a time.
+    // A bare '\r' (a real Enter keypress from xterm) also lands here — echo the
+    // newline BEFORE running, exactly like the single-key path does.
     let text = data.replace(/\x1b\[200~/g, '').replace(/\x1b\[201~/g, '')
     if (text.includes('\n') || text.includes('\r')) {
       const parts = text.split(/\r?\n|\r/)
       const first = parts.shift() ?? ''
-      this.queue.push(...parts)
+      this.queue.push(...parts.filter((p) => p.length > 0))
       if (first.length > 0) this.insertText(first)
+      this.emit('\r\n')
       this.submit()
       return
     }

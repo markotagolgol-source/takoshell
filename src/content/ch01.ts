@@ -48,9 +48,9 @@ const CHAPTER_1: Chapter = {
         '"Talk," he says.',
       ],
       briefing: [
-        'This black window is the shell — the most powerful way to talk to a Linux machine. One command per line. Type it, press Enter, watch things happen.',
+        'This black window is the shell — the most powerful way to talk to a Linux machine. Every step SHOWS you the command and what it does. You type it, press Enter, and watch it work.',
         'You cannot break anything here. The island resets anytime. Promise.',
-        'First rule of the island: you learn by typing, not by reading. Off you go.',
+        'Type what you see. Curiosity is free: wrong commands are safe, and `help` never judges.',
       ],
       motd: [
         '  Mission 1 · Hello, Shell',
@@ -61,40 +61,56 @@ const CHAPTER_1: Chapter = {
       steps: [
         {
           id: 's1',
-          text: 'Introduce yourself. Type the command that asks the shell exactly this question: who am I?',
+          text: 'Meet yourself. Type this, press Enter:',
+          command: 'whoami',
+          teach:
+            'whoami prints the username you are logged in as. On real servers you use it constantly — half of all "why can\'t I do X?" moments happen because you are not the user you think you are.',
+          note: 'It is one word, all lowercase — commands always are.',
           check: { kind: 'cmdRan', pattern: '^whoami\\s*$' },
           hints: {
-            idea: 'The command is literally the question — three words mashed into one lowercase word.',
-            tool: 'who + am + i. No spaces, no capitals.',
-            example: 'Type: whoami',
+            idea: 'Type the command shown above, exactly as written.',
+            tool: 'The command is whoami — no spaces, no capitals.',
+            example: 'Type: whoami   then press Enter',
             solution: 'whoami',
           },
         },
         {
           id: 's2',
-          text: 'Where on the island did you wash up? Ask the shell to print your working directory.',
+          text: 'Now ask WHERE you are. Type:',
+          command: 'pwd',
+          teach:
+            'pwd prints your working directory — the folder you are currently "standing in". It is the first thing you ask on any unfamiliar machine, because every command you run happens HERE.',
+          note: 'pwd = print working directory. Expect /home/tux — that is your home folder.',
           check: { kind: 'cmdRan', pattern: '^pwd\\s*$' },
           hints: {
-            idea: "There's a command whose initials are exactly its job: Print Working Directory.",
-            tool: 'Three letters. p, w, d.',
-            example: 'Type: pwd',
+            idea: 'Type the command shown above.',
+            tool: 'The command is pwd — three letters.',
+            example: 'Type: pwd   then press Enter',
             solution: 'pwd',
           },
         },
         {
           id: 's3',
-          text: "See what's lying on the beach around you — list what's here.",
+          text: "See what's lying on the beach. Type:",
+          command: 'ls',
+          teach:
+            'ls lists the contents of the current directory — files and folders around you. You will type ls thousands of times in your life. It is the look-around command.',
+          note: 'Try ls -a later (in free play): it reveals hidden files whose names start with a dot.',
           check: { kind: 'cmdRan', pattern: '^ls( +-\\w+)*\\s*$' },
           hints: {
-            idea: "You want to see what's here. The command means 'list'.",
-            tool: "It's 'list' with the vowels removed. Two letters.",
-            example: 'Type: ls',
+            idea: 'Type the command shown above.',
+            tool: 'The command is ls — two letters, lowercase.',
+            example: 'Type: ls   then press Enter',
             solution: 'ls',
           },
         },
         {
           id: 's4',
-          text: "There's an old scroll on this beach (a file named scroll.txt). Read it.",
+          text: 'An old scroll lies on this beach. Read it. Type:',
+          command: 'cat scroll.txt',
+          teach:
+            'cat prints a file\'s contents straight into the terminal — the fastest way to read a small file. (The name is short for "catenate", meaning to chain things together. The animal is a bonus.)',
+          note: 'Give cat the filename after a space: cat scroll.txt',
           check: {
             kind: 'allOf',
             checks: [
@@ -103,26 +119,34 @@ const CHAPTER_1: Chapter = {
             ],
           },
           hints: {
-            idea: "You don't open files here — one command prints their contents to the screen.",
-            tool: 'The reading command sounds like a happy animal.',
-            example: 'Type: cat scroll.txt',
+            idea: 'Type the command shown above.',
+            tool: 'cat + a space + the filename.',
+            example: 'Type: cat scroll.txt   then press Enter',
             solution: 'cat scroll.txt',
           },
         },
         {
           id: 's5',
-          text: 'Now YOU talk. Make the shell repeat something back — echo your own battle cry into the island.',
+          text: 'Your turn to talk. Make the shell repeat your own words. Type:',
+          command: 'echo your battle cry here',
+          teach:
+            'echo prints whatever words follow it back to the screen. It looks trivial now, but echo is how scripts talk, how files get written, and how you test things. Swap in YOUR words if you like.',
+          note: 'Keep the words after echo — that part is yours to choose.',
           check: { kind: 'cmdRan', pattern: '^echo\\s+.+' },
           hints: {
-            idea: 'One command repeats whatever words you put after it. Its name is a sound waves make.',
-            tool: 'The command is echo. Words after it get printed back.',
+            idea: 'Type echo, a space, then any words you like.',
+            tool: 'echo prints everything after it.',
             example: 'For example: echo the penguin fears my typing speed',
             solution: 'echo the penguin fears my typing speed',
           },
         },
         {
           id: 's6',
-          text: 'Every hero builds a dojo. Make a directory called dojo right here.',
+          text: 'Every hero builds a dojo. Create the folder. Type:',
+          command: 'mkdir dojo',
+          teach:
+            'mkdir makes a directory — a folder. (mk = make, dir = directory.) You just added a piece to the filesystem yourself. ls will now show it.',
+          note: 'Want to see it worked? Type ls afterwards — the dojo is there.',
           check: {
             kind: 'allOf',
             checks: [
@@ -131,20 +155,24 @@ const CHAPTER_1: Chapter = {
             ],
           },
           hints: {
-            idea: "Directories aren't found — they're made. The tool's name is literally its job.",
-            tool: 'mk (make) + dir (directory). One space, then the name.',
-            example: 'Type: mkdir dojo',
+            idea: 'Type the command shown above.',
+            tool: 'mkdir + a space + the folder name.',
+            example: 'Type: mkdir dojo   then press Enter',
             solution: 'mkdir dojo',
           },
         },
         {
           id: 's7',
-          text: 'Step inside your dojo (change into it), then confirm where you are.',
+          text: 'Step inside your dojo. Type:',
+          command: 'cd dojo',
+          teach:
+            'cd changes directory — it moves YOU. Type cd dojo and the prompt changes from ~ to ~/dojo. Run pwd afterwards to prove the move (cd alone or cd ~ always takes you home).',
+          note: 'Two dots mean "up one level": cd .. — you will use that constantly.',
           check: { kind: 'cwdIs', path: '/home/tux/dojo' },
           hints: {
-            idea: 'Two commands: one moves you, one confirms the move.',
-            tool: 'cd changes directory. pwd never lies.',
-            example: 'Type: cd dojo   then: pwd',
+            idea: 'Type the command shown above.',
+            tool: 'cd + a space + the folder name.',
+            example: 'Type: cd dojo   then: pwd to confirm',
             solution: 'cd dojo',
           },
         },

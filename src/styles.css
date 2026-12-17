@@ -558,6 +558,40 @@ pre.solution {
   font-size: 14px;
 }
 
+/* teach-first block on the current step (Marko's law: show, explain, then type) */
+.step-teach {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.step-cmd {
+  font-size: 15px;
+  color: var(--good);
+  background: var(--term-bg);
+  border: 1px solid var(--line);
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  width: fit-content;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+.step-cmd:hover {
+  border-color: var(--good);
+}
+
+.step-teach-text {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.step-teach-note {
+  display: block;
+  font-size: 12.5px;
+}
+
 .replay-note {
   font-size: 13px;
   margin: 6px 2px 0;

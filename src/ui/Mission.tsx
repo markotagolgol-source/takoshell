@@ -27,15 +27,22 @@ export function MissionScreen({ missionId, onBack }: { missionId: string; onBack
   const missionWasDone = ms.status === 'done'
 
   useEffect(() => {
-    // Build (or restore) the sandbox for this mission.
+    // Build (or restore) the sandbox for this mission. The content seed is only
+    // applied on a FRESH island — a restored snapshot already contains it.
     let sess: ShellSession
+    let restored = false
     try {
       const snapshot = game.save.missions[missionId]?.vm
-      sess = snapshot ? ShellSession.restoreState(snapshot) : new ShellSession(baseFs())
+      if (snapshot) {
+        sess = ShellSession.restoreState(snapshot)
+        restored = true
+      } else {
+        sess = new ShellSession(baseFs())
+      }
     } catch {
       sess = new ShellSession(baseFs())
     }
-    if (mission.seed) {
+    if (mission.seed && !restored) {
       const home = sess.fs.tryGet('/home/tux')
       if (home) sess.fs.applySpec(home, mission.seed as Record<string, never>, 'tux')
     }
@@ -124,7 +131,24 @@ export function MissionScreen({ missionId, onBack }: { missionId: string; onBack
                 return (
                   <div key={s.id} className={`step ${state}`} data-testid={`step-${i}`}>
                     <span className="step-marker">{i < stepsDone ? '✓' : i + 1}</span>
-                    <span className="step-text">{s.text}</span>
+                    <span className="step-text">
+                      {s.text}
+                      {s.command && i === stepsDone && (
+                        <span className="step-teach">
+                          <code
+                            className="step-cmd"
+                            title="Click to copy, then paste into the terminal (Ctrl+Shift+V)"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(s.command!)
+                            }}
+                          >
+                            {s.command}
+                          </code>
+                          {s.teach && <span className="step-teach-text">{s.teach}</span>}
+                          {s.note && <span className="step-teach-note dim">{s.note}</span>}
+                        </span>
+                      )}
+                    </span>
                   </div>
                 )
               })}

@@ -5,6 +5,9 @@
 // keeps ShellFu from becoming a single-subject app by accident.
 //
 // Authoring laws (enforced by review, not by types):
+//   * TEACH FIRST: guided steps show the command and explain its purpose BEFORE
+//     asking for it. The learner never guesses (Marko, first playtest, Dec 2026).
+//     Riddles/guessing belong to puzzle and scenario missions, never lesson one.
 //   * no text block longer than ~2 lines before hands-on action
 //   * every new term gets one plain-English line where it first appears
 //   * hints follow the ladder: idea → tool → example (solution on request only)
@@ -44,6 +47,15 @@ export interface Step {
   id: string
   /** one action, one or two lines max */
   text: string
+  /**
+   * TEACH-FIRST (Marko's law): in guided missions the exact command is SHOWN,
+   * never withheld. The learner types it and watches it work.
+   */
+  command?: string
+  /** one plain line: what the command does + why a real human uses it */
+  teach?: string
+  /** optional gotcha/variation shown under the teach line */
+  note?: string
   check: Check
   hints: HintLadder
 }

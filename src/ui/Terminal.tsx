@@ -30,7 +30,9 @@ export function TerminalPane({ interactive }: { interactive: InteractiveShell })
         brightBlack: '#5b6480',
       },
       scrollback: 3000,
-      convertEol: false,
+      // command output uses bare \n (like real programs piping to a tty);
+      // xterm needs \r\n to return the cursor to column 0
+      convertEol: true,
     })
     const fit = new FitAddon()
     term.loadAddon(fit)

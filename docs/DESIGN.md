@@ -28,6 +28,11 @@ self-discovery with a safety net; playful tone, zero condescension.
 
 ## 2 · The laws of fun (enforced on every mission, no exceptions)
 
+0. **TEACH FIRST — never make a beginner guess.** *(added after Marko's first
+   playtest, Dec 2026)* Guided missions show the exact command as a chip, explain
+   in one plain line what it does and why a real person uses it, and only then
+   ask the learner to type it. Riddles and "figure out the tool" games belong to
+   puzzle and scenario missions — never to lesson one, never to guided steps.
 1. **Type a real command within the first minute** of any lesson.
 2. **No paragraph longer than 2–3 lines** before hands-on doing.
 3. **Instant feedback on every command** — real shell output is the feedback.

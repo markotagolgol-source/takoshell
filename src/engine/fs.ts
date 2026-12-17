@@ -161,9 +161,10 @@ export class Fs {
     return fs
   }
 
-  /** Merge a content-authored spec into an existing tree (mission seeds). */
+  /** Merge a content-authored spec into an existing tree (mission seeds). Idempotent. */
   applySpec(dir: FsNode, spec: FsSpec, owner: string) {
     for (const [name, v] of Object.entries(spec)) {
+      if (this.child(dir, name)) continue // already present — never duplicate
       if (typeof v === 'string') {
         dir.children.push(fileNode(name, v, 0o644, owner, owner))
       } else if (isFileSpec(v)) {
@@ -379,8 +380,22 @@ export class Fs {
       gid: x.g,
       mtime: x.t,
       content: x.c ?? '',
-      children: x.ch ? x.ch.map(de) : [],
+      // self-heal snapshots polluted by duplicate seeding (pre-fix saves)
+      children: x.ch
+        ? deChildren(x.ch)
+        : [],
     })
+    const deChildren = (ch: any[]): FsNode[] => {
+      const nodes = ch.map(de)
+      const seen = new Set<string>()
+      const out: FsNode[] = []
+      for (const n of nodes) {
+        if (seen.has(n.name)) continue
+        seen.add(n.name)
+        out.push(n)
+      }
+      return out
+    }
     const fs = new Fs()
     fs.root = de(JSON.parse(json))
     return fs
