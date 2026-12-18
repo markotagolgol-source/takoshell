@@ -582,7 +582,6 @@ export class ShellSession {
         pending = pending ? pending + '\n' + l : l
         try {
           const ast = parse(pending)
-          if (process.env.SHELLFU_DBG) console.log('[DBG script] executed statement:', JSON.stringify(pending))
           pending = ''
           rc = await this.execNode(ast, io)
         } catch (e) {
@@ -593,9 +592,6 @@ export class ShellSession {
           }
           throw e
         }
-      }
-      if (pending.trim() !== '') {
-        if (process.env.SHELLFU_DBG) console.log('[DBG script] UNEXECUTED PENDING:', JSON.stringify(pending))
       }
       return rc
     } finally {
