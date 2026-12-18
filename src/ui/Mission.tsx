@@ -9,7 +9,17 @@ import { missionSave } from '../game/save'
 import { TerminalPane } from './Terminal'
 import { BADGES } from '../game/progression'
 
-export function MissionScreen({ missionId, onBack, onOpenMission }: { missionId: string; onBack: () => void; onOpenMission: (id: string) => void }) {
+export function MissionScreen({
+  missionId,
+  onBack,
+  onOpenMission,
+  onCompleteVisible,
+}: {
+  missionId: string
+  onBack: () => void
+  onOpenMission: (id: string) => void
+  onCompleteVisible?: (visible: boolean) => void
+}) {
   const game = useGame()
   const mission = getMission(missionId)!
   const save = game.save
@@ -20,6 +30,27 @@ export function MissionScreen({ missionId, onBack, onOpenMission }: { missionId:
   const [stepsDone, setStepsDone] = useState(ms.stepsDone)
   const [showComplete, setShowComplete] = useState(false)
   const [stepPulse, setStepPulse] = useState(0)
+  const celebrateTimer = useRef<number | null>(null)
+  const awaitingCelebration = useRef(false)
+  const celebrationScheduled = useRef(false)
+
+  // THE PROOF COMES FIRST (Marko's law): after the final step, give the learner
+  // time to see the result and run a confirmation command (pwd!) — the
+  // celebration starts only after one more command (plus a beat to read it),
+  // or after a pause if they just stare at their victory.
+  const startCelebration = () => {
+    celebrationScheduled.current = false
+    awaitingCelebration.current = false
+    setShowComplete(true)
+    onCompleteVisible?.(true)
+  }
+
+  const scheduleCelebration = (ms: number) => {
+    celebrationScheduled.current = true
+    awaitingCelebration.current = true
+    if (celebrateTimer.current) clearTimeout(celebrateTimer.current)
+    celebrateTimer.current = window.setTimeout(startCelebration, ms)
+  }
   const [modeInfo, setModeInfo] = useState<ModeInfo>({ kind: 'shell' })
   const termApiRef = useRef<{ focus: () => void } | null>(null)
   const sessRef = useRef<ShellSession | null>(null)
@@ -69,6 +100,10 @@ export function MissionScreen({ missionId, onBack, onOpenMission }: { missionId:
     shell.onTab = () => game.awardBadge('tab-master')
     setInteractive(shell)
     return () => {
+      if (celebrateTimer.current) clearTimeout(celebrateTimer.current)
+      celebrationScheduled.current = false
+      awaitingCelebration.current = false
+      onCompleteVisible?.(false)
       sessRef.current = null
       setInteractive(null)
     }
@@ -84,12 +119,20 @@ export function MissionScreen({ missionId, onBack, onOpenMission }: { missionId:
       setStepPulse((p) => p + 1)
     }
     if (outcome.missionCompleted) {
-      setShowComplete(true)
+      scheduleCelebration(6000)
+    } else if (awaitingCelebration.current) {
+      // this command was the learner's confirmation (their pwd) — let the result
+      // sit on screen for a beat, then celebrate
+      scheduleCelebration(1200)
     }
   }
 
   const doReset = () => {
     game.resetMission(missionId)
+    if (celebrateTimer.current) clearTimeout(celebrateTimer.current)
+    awaitingCelebration.current = false
+    celebrationScheduled.current = false
+    onCompleteVisible?.(false)
     setShowComplete(false)
     setStepsDone(0)
     setResetKey((k) => k + 1)
@@ -254,10 +297,14 @@ export function MissionScreen({ missionId, onBack, onOpenMission }: { missionId:
           xp={mission.xp}
           hintsUsed={ms.hintsUsed}
           badges={save.badges}
-          onBack={onBack}
+          onBack={() => {
+            onCompleteVisible?.(false)
+            onBack()
+          }}
           onReplay={doReset}
           next={nextId ? { id: nextId, title: getMission(nextId)!.title, emoji: getMission(nextId)!.emoji } : null}
           onNext={(id) => {
+            onCompleteVisible?.(false)
             setShowComplete(false)
             onOpenMission(id)
           }}
