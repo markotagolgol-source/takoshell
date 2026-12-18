@@ -3,7 +3,7 @@ import { getMission, nextMissionId } from '../content/registry'
 import { HintLadder, Step } from '../content/types'
 import { useGame } from '../game/GameContext'
 import { baseFs } from '../engine/basefs'
-import { InteractiveShell } from '../engine/interactive'
+import { InteractiveShell, ModeInfo } from '../engine/interactive'
 import { CommandEvent, ShellSession } from '../engine/shell'
 import { missionSave } from '../game/save'
 import { TerminalPane } from './Terminal'
@@ -20,6 +20,8 @@ export function MissionScreen({ missionId, onBack, onOpenMission }: { missionId:
   const [stepsDone, setStepsDone] = useState(ms.stepsDone)
   const [showComplete, setShowComplete] = useState(false)
   const [stepPulse, setStepPulse] = useState(0)
+  const [modeInfo, setModeInfo] = useState<ModeInfo>({ kind: 'shell' })
+  const termApiRef = useRef<{ focus: () => void } | null>(null)
   const sessRef = useRef<ShellSession | null>(null)
   const handleCommandRef = useRef<(evt: CommandEvent) => void>(() => {})
 
@@ -204,8 +206,41 @@ export function MissionScreen({ missionId, onBack, onOpenMission }: { missionId:
         </aside>
 
         <section className="terminal-wrap" onClick={(e) => e.stopPropagation()}>
+          {modeInfo.kind !== 'shell' && (
+            <div className="mode-banner" data-testid="mode-banner">
+              <span className="mode-banner-text">
+                {modeInfo.kind === 'pager'
+                  ? `📖 ${modeInfo.label ?? 'A manual page'} is open — press q inside the terminal`
+                  : modeInfo.app === 'nano' || modeInfo.app === 'vim'
+                    ? `✏️ ${modeInfo.label ?? 'The editor'} is open — click the terminal to type (nano: Ctrl+O saves, Ctrl+X exits · vim: :wq)`
+                    : '📊 top is running — press q to quit'}
+              </span>
+              <button
+                className="mode-banner-btn"
+                onClick={() => {
+                  if (interactive) interactive.exitMode()
+                  termApiRef.current?.focus()
+                }}
+              >
+                {modeInfo.kind === 'pager' || modeInfo.app === 'top'
+                  ? 'Close it'
+                  : 'Exit without saving'}
+              </button>
+              <button
+                className="mode-banner-btn ghost"
+                onClick={() => termApiRef.current?.focus()}
+              >
+                Focus terminal
+              </button>
+            </div>
+          )}
           {interactive ? (
-            <TerminalPane key={`${missionId}-${resetKey}`} interactive={interactive} />
+            <TerminalPane
+              key={`${missionId}-${resetKey}`}
+              interactive={interactive}
+              onModeChange={(m) => setModeInfo(m)}
+              onReady={(api) => (termApiRef.current = api)}
+            />
           ) : (
             <div className="terminal-boot dim">waking the penguin…</div>
           )}

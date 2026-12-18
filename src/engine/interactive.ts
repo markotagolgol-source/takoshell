@@ -33,9 +33,17 @@ interface PagerState {
   top: number
 }
 
+export interface ModeInfo {
+  kind: 'shell' | 'pager' | 'app'
+  label?: string
+  app?: 'nano' | 'vim' | 'top' | 'other'
+}
+
 export interface InteractiveOpts {
   motd?: string[]
   onCommand?: (evt: CommandEvent) => void
+  /** fired when a full-screen mode (pager/editor/top) opens or closes */
+  onModeChange?: (m: ModeInfo) => void
   /** e.g. nano/vim registered by a later chapter pack */
   appIntercept?: (argv: string[]) => boolean
 }
@@ -55,6 +63,9 @@ export class InteractiveShell {
   private executing = false
   private queue: string[] = []
   private app: { feed(data: string): void; render(): string; done: boolean; fullscreen: boolean } | null = null
+  private appKind: 'nano' | 'vim' | 'top' | 'other' = 'other'
+  private modeLabel = ''
+  onModeChange: ((m: ModeInfo) => void) | null = null
   exitedOnce = false
   /** fired whenever the learner presses Tab (for the Tab Slasher badge) */
   onTab: (() => void) | null = null
@@ -85,6 +96,40 @@ export class InteractiveShell {
     lines.push('')
     this.emit(lines.join('\r\n'))
     this.showPrompt()
+  }
+
+  private notifyMode(kind: ModeInfo['kind']) {
+    this.onModeChange?.(
+      kind === 'shell'
+        ? { kind: 'shell' }
+        : { kind, label: this.modeLabel, app: kind === 'app' ? this.appKind : undefined },
+    )
+  }
+
+  /** Leave any full-screen mode. Works without terminal keyboard focus. */
+  exitMode(): 'exited' | 'none' {
+    if (this.mode === 'pager') {
+      this.mode = 'line'
+      this.pager = null
+      this.emit('\r\n\x1b[?25h')
+      this.notifyMode('shell')
+      this.showPrompt()
+      return 'exited'
+    }
+    if (this.app) {
+      if (this.appKind === 'nano') {
+        this.app.feed('\x18') // Ctrl+X
+        this.app.feed('n') // don't save, if asked
+      } else if (this.appKind === 'vim') {
+        this.app.feed('\x1b')
+        this.app.feed(':q!\r')
+      } else {
+        this.app.feed('q')
+      }
+      if (this.app.done) this.closeApp()
+      return 'exited'
+    }
+    return 'none'
   }
 
   setTermSize(cols: number, rows: number) {
@@ -433,7 +478,7 @@ export class InteractiveShell {
     if (firstWord === 'nano' || firstWord === 'vim' || firstWord === 'vi' || firstWord === 'top') {
       const arg = literalArg(ast, 1)
       if (firstWord === 'top') {
-        this.openApp(new TopApp(this.sess))
+        this.openApp(new TopApp(this.sess), 'top', 'top')
         this.drainQueue()
         return
       }
@@ -455,7 +500,7 @@ export class InteractiveShell {
         const app =
           firstWord === 'nano' ? new NanoApp(this.sess, arg, this.sess.user, content) : new VimApp(this.sess, arg, this.sess.user, content)
         this.emit('\r\n')
-        this.openApp(app, `${firstWord} ${arg}`)
+        this.openApp(app, `${firstWord} ${arg}`, firstWord === 'nano' ? 'nano' : 'vim')
         this.drainQueue()
         return
       }
@@ -552,14 +597,18 @@ export class InteractiveShell {
 
   private appExitLine: string | null = null
 
-  private openApp(app: { feed(data: string): void; render(): string; done: boolean; fullscreen: boolean }, exitLine?: string) {
+  private openApp(app: { feed(data: string): void; render(): string; done: boolean; fullscreen: boolean }, exitLine?: string, kind: 'nano' | 'vim' | 'top' | 'other' = 'other') {
     this.app = app
+    this.appKind = kind
+    this.modeLabel = exitLine ?? ''
     this.appExitLine = exitLine ?? null
+    this.notifyMode('app')
     this.emit(app.render())
   }
 
   private closeApp() {
     this.app = null
+    this.notifyMode('shell')
     // report the app's command so mission checks (cmdRan nano FILE, etc.) fire
     if (this.appExitLine) {
       this.opts.onCommand?.({ line: this.appExitLine, rc: 0, stdout: '', stderr: '' })
@@ -579,6 +628,8 @@ export class InteractiveShell {
 
   private enterPager(title: string, text: string) {
     this.mode = 'pager'
+    this.modeLabel = title
+    this.notifyMode('pager')
     this.pager = { title, lines: text.replace(/\n/g, '\r\n').split('\r\n'), top: 0 }
     this.emit('\x1b[?25l') // hide cursor
     this.renderPager()
@@ -605,6 +656,7 @@ export class InteractiveShell {
       this.mode = 'line'
       this.pager = null
       this.emit('\r\n\x1b[?25h')
+      this.notifyMode('shell')
       this.showPrompt()
       return
     }

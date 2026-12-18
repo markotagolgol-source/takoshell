@@ -704,6 +704,50 @@ pre.solution {
   height: 100%;
 }
 
+.mode-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(22, 27, 42, 0.97);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  max-width: calc(100% - 24px);
+}
+
+.mode-banner-text {
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mode-banner-btn {
+  background: var(--accent);
+  color: #221603;
+  border: none;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-weight: 800;
+  font-family: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mode-banner-btn.ghost {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+
 .terminal-boot {
   position: absolute;
   inset: 0;

@@ -2,9 +2,17 @@ import { useEffect, useRef } from 'react'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { InteractiveShell } from '../engine/interactive'
+import { InteractiveShell, ModeInfo } from '../engine/interactive'
 
-export function TerminalPane({ interactive }: { interactive: InteractiveShell }) {
+export function TerminalPane({
+  interactive,
+  onModeChange,
+  onReady,
+}: {
+  interactive: InteractiveShell
+  onModeChange?: (m: ModeInfo) => void
+  onReady?: (api: { focus: () => void }) => void
+}) {
   const divRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -53,6 +61,8 @@ export function TerminalPane({ interactive }: { interactive: InteractiveShell })
         feed: (t: string) => interactive.feed(t),
       }
     }
+    interactive.onModeChange = (m) => onModeChange?.(m)
+    onReady?.({ focus: () => term.focus() })
 
     const dataSub = term.onData((d) => interactive.feed(d))
     const onResize = () => {
