@@ -352,6 +352,8 @@ export class VimApp implements App {
 export class TopApp implements App {
   done = false
   fullscreen = true
+  /** the synthetic command line reported to game hooks when this app closes */
+  exitCommand = 'q'
 
   constructor(private sess: ShellSession) {}
 

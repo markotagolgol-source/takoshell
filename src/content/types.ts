@@ -93,6 +93,8 @@ export interface Mission {
   seed?: Record<string, unknown>
   /** extra fake processes for ps/top scenarios (chapter 6) */
   procSeed?: { pid: number; user?: string; cmd: string; cpu?: number; mem?: number }[]
+  /** files OUTSIDE /home/tux (scenarios): absolute path -> file content */
+  absoluteSeed?: Record<string, string>
   /** guided missions use steps; puzzle/scenario use goal */
   steps?: Step[]
   goal?: Goal

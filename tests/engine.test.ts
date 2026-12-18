@@ -410,3 +410,8 @@ describe('seed specs (Lost & Found regression)', () => {
     expect(fs.get('/home/tux/Documents/door.txt').content).toBe('DOOR-CODE')
   })
 })
+
+it('a for-loop without done is incomplete (PS2), not silently broken', () => {
+  expect(() => parse('for i in a b\ndo\necho x')).toThrow(ParseIncompleteError)
+  expect(() => parse('for i in a b\ndo\necho x\ndone')).not.toThrow()
+})

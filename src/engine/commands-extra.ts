@@ -87,39 +87,54 @@ const sedCmd = {
       else if (!script) script = a
       else fileArgs.push(a)
     }
-    const m = /^s(.)(.*?)\1(.*?)\1([gi]*)$/.exec(script)
-    if (!m) {
-      err(ctx, "sed: only s/old/new/[g] is supported on this island\n")
-      return 1
-    }
-    const [, , pat, rep, flags] = m
-    const re = new RegExp(pat, flags.includes('g') ? 'g' : '')
-    const apply = (text: string): string => text.split('\n').map((l) => l.replace(re, rep)).join('\n')
     const emit = (text: string): void => out(ctx, text.endsWith('\n') || text === '' ? text : text + '\n')
-    try {
-      if (fileArgs.length === 0) {
-        const result = apply(ctx.io.stdin)
-        if (inPlace) {
-          err(ctx, 'sed: -i needs a file\n')
-          return 1
+    const runOn = (apply: (text: string) => string): number => {
+      try {
+        if (fileArgs.length === 0) {
+          if (inPlace) {
+            err(ctx, 'sed: -i needs a file\n')
+            return 1
+          }
+          emit(apply(ctx.io.stdin))
+          return 0
         }
-        emit(result)
+        for (const f of fileArgs) {
+          const abs = absResolve(S(ctx), f)
+          const content = readTextFile(S(ctx), abs, ctx.io.user)
+          const result = apply(content)
+          if (inPlace) S(ctx).fs.createFile(abs, result, { user: ctx.io.user })
+          else emit(result)
+        }
         return 0
+      } catch (e) {
+        err(ctx, `sed: ${(e as Error).message}\n`)
+        return 1
       }
-      let rc = 0
-      for (const f of fileArgs) {
-        const abs = absResolve(S(ctx), f)
-        const content = readTextFile(S(ctx), abs, ctx.io.user)
-        const result = apply(content)
-        if (inPlace) S(ctx).fs.createFile(abs, result, { user: ctx.io.user })
-        else emit(result)
-      }
-      void rc
-      return 0
-    } catch (e) {
-      err(ctx, `sed: ${(e as Error).message}\n`)
-      return 1
     }
+
+    const sub = /^s(.)(.*?)\1(.*?)\1([gi]*)$/.exec(script)
+    if (sub) {
+      const [, , pat, rep, flags] = sub
+      const re = new RegExp(pat, flags.includes('g') ? 'g' : '')
+      return runOn((text) => text.split('\n').map((l) => l.replace(re, rep)).join('\n'))
+    }
+    const del = /^(?:\/([^/]+)\/|([0-9]+))d$/.exec(script)
+    if (del) {
+      const lineRe = del[1] ? new RegExp(del[1]) : null
+      const lineNo = del[2] ? parseInt(del[2], 10) : null
+      return runOn((text) =>
+        text
+          .split('\n')
+          .filter((l, i) => {
+            if (lineRe) return !lineRe.test(l)
+            if (lineNo !== null) return i + 1 !== lineNo
+            return true
+          })
+          .join('\n'),
+      )
+    }
+    err(ctx, 'sed: supported forms: s/old/new/[g]  |  /pattern/d  |  Nd\n')
+    return 1
   },
 }
 
@@ -215,15 +230,16 @@ const killCmdEx = {
     let rc = 0
     const args = ctx.argv.slice(1).filter((a) => !a.startsWith('-') || /^-\d+$/.test(a))
     for (const spec of args) {
+      // %N targets a background job of this session; plain numbers target PIDs
+      const job = spec.startsWith('%') ? S(ctx).findJob(spec) : null
+      if (job) {
+        S(ctx).killJob(spec, ctx.io)
+        continue
+      }
       const pid = parseInt(spec, 10)
       if (isNaN(pid)) {
         err(ctx, `kill: (${spec}): No such process\n`)
         rc = 1
-        continue
-      }
-      const job = S(ctx).findJob(spec)
-      if (job) {
-        S(ctx).killJob(spec, ctx.io)
         continue
       }
       const proc = S(ctx).systemProcs.find((p) => p.pid === pid)

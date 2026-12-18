@@ -90,12 +90,16 @@ export function evalCheck(check: Check, ctx: CheckCtx): boolean {
       )
       return firsts.size >= check.min
     }
-    case 'outputMatches':
+    case 'outputMatches': {
+      // match against stdout AND stderr (some lessons intentionally show errors,
+      // e.g. ch5's "Permission denied" moment), line-anchored so ^/$ work per line
+      const combined = evt.stdout + evt.stderr
       try {
-        return new RegExp(check.pattern).test(evt.stdout)
+        return new RegExp(check.pattern, 'm').test(combined)
       } catch {
-        return evt.stdout.includes(check.pattern)
+        return combined.includes(check.pattern)
       }
+    }
     case 'exitCodeIs':
       return evt.rc === check.code
     case 'allOf':

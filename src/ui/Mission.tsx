@@ -97,6 +97,13 @@ export function MissionScreen({
         })
       }
     }
+    if (mission.absoluteSeed) {
+      for (const [abs, content] of Object.entries(mission.absoluteSeed)) {
+        if (restored && sess.fs.tryGet(abs)) continue // already in the snapshot
+        const owner = abs.startsWith('/etc') || abs.startsWith('/var') || abs.startsWith('/root') ? 'root' : 'tux'
+        sess.fs.createFileDeep(abs, content, owner)
+      }
+    }
     sessRef.current = sess
 
     const shell = new InteractiveShell(sess, {

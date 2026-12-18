@@ -103,7 +103,7 @@ const CHAPTER_2: Chapter = {
           note: '&& runs the second command only if the first succeeds. Two commands, one line.',
           check: all(
             { kind: 'cwdIs', path: '/home/tux/docs' },
-            { kind: 'cmdRan', pattern: '^ls\\s+\\*\\.txt\\s*$' },
+            { kind: 'cmdRan', pattern: '^cd docs && ls \\*\\.txt\\s*$' },
           ),
         }),
         g({

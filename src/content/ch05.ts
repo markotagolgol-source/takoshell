@@ -21,6 +21,10 @@ const CHAPTER_5: Chapter = {
       briefing: [
         'Every file carries a tiny sign: WHO owns it and WHO may read, write, or run it. ls -l reveals the signs. Today you learn to read them — a skill you will use forever.',
       ],
+      seed: {
+        'notes.txt': 'milk, bread, learn ls -l\n',
+        'hello.sh': 'echo hello\n',
+      },
       steps: [
         g({
           id: 's1',
@@ -168,7 +172,10 @@ const CHAPTER_5: Chapter = {
         'sudo borrows the superuser\'s power for ONE command. Great power, great responsibility, and a lecture on first use.',
         'Today: first fail WITHOUT sudo (on purpose), then succeed with it. Feel the difference.',
       ],
-      seed: {},
+      absoluteSeed: {
+        '/root/secret_note.txt':
+          'Reminder for root only:\nthe penguin banquet is on Friday. Bring fish. Do NOT tell tux.\n',
+      },
       steps: [
         g({
           id: 's1',

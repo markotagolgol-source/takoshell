@@ -275,18 +275,41 @@ export class Fs {
 
   createFile(path: string, content: string, opts: { user?: string; mode?: number } = {}): FsNode {
     const user = opts.user ?? 'tux'
-    const { dir, name } = this.parentFor(path, user)
-    const existing = this.child(dir, name)
-    if (existing) {
-      if (existing.kind === 'dir') throw new FsError(`${path}: Is a directory`)
+    // POSIX-ish nuance the lessons rely on: OVERWRITING/APPENDING to an
+    // existing file needs write on the FILE, not on the parent directory
+    // (that is why chown-ing a file lets you edit it even inside a
+    // directory you cannot write to).
+    const existing = this.tryGet(path, user)
+    if (existing && existing.kind === 'file') {
       if (!permOf(existing, user).w) throw new FsError(`${path}: Permission denied`)
       existing.content = content
       existing.mtime = now()
       return existing
     }
+    const { dir, name } = this.parentFor(path, user)
+    if (existing && existing.kind === 'dir') throw new FsError(`${path}: Is a directory`)
     const f = fileNode(name, content, opts.mode ?? 0o644, user, user)
     dir.children.push(f)
     return f
+  }
+
+  /** Create a file at an absolute path, creating parent dirs as needed
+   *  (used for scenario seeds outside /home — e.g. /var/log, /etc). */
+  createFileDeep(path: string, content: string, owner: string): void {
+    const dir = parentPath(path)
+    const parts = segments(dir)
+    let cur = this.root
+    for (const seg of parts) {
+      const next = this.child(cur, seg)
+      if (!next || next.kind !== 'dir') {
+        const d = dirNode(seg, 0o755, owner, owner)
+        cur.children.push(d)
+        cur = d
+      } else cur = next
+    }
+    const f = fileNode(basename(path), content, 0o644, owner, owner)
+    cur.children = cur.children.filter((c) => c.name !== f.name)
+    cur.children.push(f)
   }
 
   touch(path: string, user = 'tux'): void {
@@ -348,7 +371,9 @@ export class Fs {
     if (existing && existing.kind === 'dir' && node.kind !== 'dir')
       throw new FsError(`cannot overwrite directory '${name}' with non-directory`)
     if (existing) dir.children = dir.children.filter((c) => c !== existing)
-    dir.children = dir.children.filter((c) => c !== node)
+    // remove from the SOURCE directory (cross-directory mv) — filtering the
+    // destination here was the bug that left the original in place
+    srcDir.children = srcDir.children.filter((c) => c !== node)
     node.name = name
     node.uid = user
     node.gid = user

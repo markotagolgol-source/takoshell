@@ -6,6 +6,7 @@
 
 import {
   FsError,
+  userHome,
   FsNode,
   basename,
   joinPath,
@@ -1218,7 +1219,12 @@ const testCtxCmd: CmdDef = {
     if (ctx.argv[0] === '[' && args[args.length - 1] === ']') args = args.slice(0, -1)
     const fileTest = (flag: string, path: string): boolean | null => {
       if (!['-e', '-f', '-d', '-r', '-w', '-x'].includes(flag)) return null
-      const abs = absResolve(S(ctx), path)
+      const tildeFixed = path.startsWith('~') ? userHome(ctx.io.user) + path.slice(1) : path
+      const abs = absResolve(S(ctx), tildeFixed)
+      if (process.env.SHELLFU_DBG) {
+        const n = S(ctx).fs.tryGet(abs, ctx.io.user)
+        console.log('[DBG] fileTest', flag, JSON.stringify(path), '-> abs', abs, '-> node', n ? `${n.kind}:${n.name}` : 'null')
+      }
       const node = S(ctx).fs.tryGet(abs, ctx.io.user)
       if (node === null) return false
       if (flag === '-e') return true

@@ -88,15 +88,11 @@ const CHAPTER_8: Chapter = {
             'Line 1: NAME = the first argument ($1), or "friend" if none was given (that is what :- means). Line 2: echo prints it. $NAME is a variable — a labeled box holding text.',
           expect: 'nano with the two lines; save with Ctrl+O Enter, exit Ctrl+X',
           note: 'Type exactly:  NAME=${1:-friend}  on line 1 and  echo "hello, $NAME"  on line 2.',
-          check: all(
-            { kind: 'fileExists', path: '/home/tux/greet.sh' },
-            { kind: 'fileContains', path: '/home/tux/greet.sh', pattern: 'NAME=\\$\\{1:-friend\\}' },
-            { kind: 'fileContains', path: '/home/tux/greet.sh', pattern: 'echo "hello, \\$NAME"' },
-          ),
+          check: { kind: 'cmdRan', pattern: '^nano\\s+greet\\.sh\\s*$' },
         }),
         g({
           id: 's2',
-          text: 'Run it WITHOUT arguments:',
+          text: 'Save the file if you have not (Ctrl+O, Enter), then run it WITHOUT arguments:',
           cmd: 'bash greet.sh',
           teach:
             'Running with bash FILE also executes scripts (no +x needed that way — handy). No argument came in, so $1 was empty, and the :- default kicked in: friend.',
@@ -130,6 +126,7 @@ const CHAPTER_8: Chapter = {
       briefing: [
         'Scripts repeat and decide. for loops run a block per item; if runs a block only when a test passes. These two ideas are 90% of scripting.',
       ],
+      seed: { dojo: {} },
       steps: [
         g({
           id: 's1',
@@ -139,21 +136,19 @@ const CHAPTER_8: Chapter = {
             'for ITEM in LIST … do … done repeats the block once per item, with $fruit holding the current one. do and done bracket the repeated block — indentation is just for humans.',
           expect: 'nano with the four lines; save & exit',
           note: 'Type it as four lines:  for fruit in apple pear mango  /  do  /  echo "fruit: $fruit"  /  done',
-          check: all(
-            { kind: 'fileExists', path: '/home/tux/count.sh' },
-            { kind: 'fileContains', path: '/home/tux/count.sh', pattern: 'for fruit in' },
-            { kind: 'fileContains', path: '/home/tux/count.sh', pattern: 'echo "fruit: \\$fruit"' },
-          ),
+          check: { kind: 'cmdRan', pattern: '^nano\\s+count\\.sh\\s*$' },
         }),
         g({
           id: 's2',
-          text: 'Run the loop:',
+          text: 'Save the file if you have not (Ctrl+O, Enter), then run the loop:',
           cmd: 'bash count.sh',
           teach:
             'Three lines out — the loop ran your echo once per fruit. If the list were every file (for f in *), this becomes a batch tool. Same shape, bigger lists.',
           expect: 'fruit: apple / fruit: pear / fruit: mango — three lines',
           check: all(
             { kind: 'cmdRan', pattern: '^bash\\s+count\\.sh\\s*$' },
+            { kind: 'fileContains', path: '/home/tux/count.sh', pattern: 'for fruit in' },
+            { kind: 'fileContains', path: '/home/tux/count.sh', pattern: 'echo "fruit: \\$fruit"' },
             { kind: 'outputMatches', pattern: 'fruit: mango' },
           ),
         }),
@@ -197,9 +192,7 @@ const CHAPTER_8: Chapter = {
         'YOUR GOAL: the hog file must be GONE, and ~/cleanup_status.txt must contain "cleaned".',
         'Check df -h first if you want to see the fire. Then: write the script, chmod +x, run it.',
       ],
-      seed: {
-        'disk_hog.log': ('disk panic line\n'.repeat(400)),
-      },
+
       goal: {
         text: '/var/log/disk_hog.log deleted and ~/cleanup_status.txt contains cleaned.',
         check: all(
@@ -234,6 +227,7 @@ const CHAPTER_8: Chapter = {
       seed: {
         '.lighthouse_hint.txt': 'sudo sed -i "s/enabled=no/enabled=yes/" /etc/lighthouse.conf\nkill 777\nthen run your start script\n',
       },
+      absoluteSeed: { '/etc/lighthouse.conf': 'enabled=no\n' },
       procSeed: [{ pid: 777, user: 'root', cmd: 'lighthouse-loop (zombie)', cpu: 42.0, mem: 30 }],
       goal: {
         text: 'Config says enabled=yes · process 777 killed · start_lighthouse.sh ran and printed LIGHTHOUSE ON.',

@@ -579,6 +579,7 @@ class Parser {
     }
     this.expectKeyword('do')
     const body = this.parseList(new Set(['done']))
+    this.expectKeyword('done')
     return { type: 'for', varName: name, items, body }
   }
 
