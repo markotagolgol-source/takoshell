@@ -5,8 +5,7 @@
 import { Chapter } from './types'
 import { all, g } from './guide'
 
-const MISSION_1_SEED = {
-  'scroll.txt': `~ The Scroll of First Words ~
+const SCROLL_TEXT = `~ The Scroll of First Words ~
 
 You found me. Good. The penguin trusts you already.
 
@@ -18,7 +17,10 @@ Three truths of the shell:
 The dojo you build today builds you.
 
                                   — Elder Tux, Fourth of His Name
-`,
+`
+
+const MISSION_1_SEED = {
+  'scroll.txt': SCROLL_TEXT,
   'message_in_bottle.txt': `If you can read this, the tide brought you here on purpose.
 
 Tab completes what you started typing. Ctrl+C cancels a line.
@@ -285,6 +287,28 @@ const CHAPTER_1: Chapter = {
         'No steps. No script. Just you and a free island. Try things, break things, poke things.',
         'Complete the mission by running at least 6 DIFFERENT commands (any 6). The suggestions below are a start — the island rewards curiosity.',
       ],
+      seed: {
+        'scroll.txt': SCROLL_TEXT,
+        'message_in_bottle.txt': `If you can read this, the tide brought you here on purpose.
+
+Tab completes what you started typing. Ctrl+C cancels a line.
+The elders hide small truths in files that start with a dot.
+
+                        — a friend
+`,
+        '.hidden_treasure': `You found the hidden file! Not everything shows itself to plain ls.
+Mastery tip: real servers keep their secrets in dotfiles too.
+`,
+        '.island_secrets.txt': `The elders keep a list, tucked where only ls -a can find it:
+
+  · A train punishes those who type sl instead of ls... once packages exist.
+  · The manual has a manual. man man.
+  · Everything in Linux is a file. Even this file. Even you, somehow.
+`,
+        Pictures: {
+          'beach.png': '[a beautiful ASCII sunset: ~~~ ~~ ~~ ~~~]',
+        },
+      },
       suggestions: [
         'ls -a (reveal hidden files — try to find the treasure)',
         'cat .hidden_treasure',
