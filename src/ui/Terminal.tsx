@@ -14,6 +14,7 @@ export function TerminalPane({
   onReady?: (api: { focus: () => void }) => void
 }) {
   const divRef = useRef<HTMLDivElement>(null)
+  const modeRef = useRef<ModeInfo>({ kind: 'shell' })
 
   useEffect(() => {
     const term = new Terminal({
@@ -61,8 +62,36 @@ export function TerminalPane({
         feed: (t: string) => interactive.feed(t),
       }
     }
-    interactive.onModeChange = (m) => onModeChange?.(m)
+    interactive.onModeChange = (m) => {
+      modeRef.current = m
+      onModeChange?.(m)
+    }
     onReady?.({ focus: () => term.focus() })
+
+    // While a full-screen mode (manual/editor/top) is open, keystrokes ANYWHERE
+    // on the page go to it — so 'q' always works, even if focus was lost to a
+    // button or panel. In shell mode we do nothing (normal focus rules apply).
+    const rawKeyHandler = (e: KeyboardEvent) => {
+      if (modeRef.current.kind === 'shell') return
+      const el = document.activeElement as HTMLElement | null
+      if (el && el.classList && el.classList.contains('xterm-helper-textarea')) return
+      let data: string | null = null
+      if (e.key === 'Escape') data = '\x1b'
+      else if (e.key === 'Enter') data = '\r'
+      else if (e.key === 'Backspace') data = '\x7f'
+      else if (e.key === 'ArrowUp') data = '\x1b[A'
+      else if (e.key === 'ArrowDown') data = '\x1b[B'
+      else if (e.key === 'ArrowRight') data = '\x1b[C'
+      else if (e.key === 'ArrowLeft') data = '\x1b[D'
+      else if (e.ctrlKey && e.key.toLowerCase() === 'c') data = '\x03'
+      else if (e.ctrlKey && e.key.toLowerCase() === 'l') data = '\x0c'
+      else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) data = e.key
+      if (data !== null) {
+        e.preventDefault()
+        interactive.feed(data)
+      }
+    }
+    document.addEventListener('keydown', rawKeyHandler, true)
 
     const dataSub = term.onData((d) => interactive.feed(d))
     const onResize = () => {
@@ -82,6 +111,7 @@ export function TerminalPane({
 
     return () => {
       dataSub.dispose()
+      document.removeEventListener('keydown', rawKeyHandler, true)
       window.removeEventListener('resize', onResize)
       ro.disconnect()
       divRef.current?.removeEventListener('click', click)

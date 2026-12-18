@@ -111,7 +111,7 @@ export class InteractiveShell {
     if (this.mode === 'pager') {
       this.mode = 'line'
       this.pager = null
-      this.emit('\r\n\x1b[?25h')
+      this.emit('\x1b[2J\x1b[H\x1b[?25h')
       this.notifyMode('shell')
       this.showPrompt()
       return 'exited'
@@ -652,10 +652,10 @@ export class InteractiveShell {
   private feedPager(data: string) {
     if (!this.pager) return
     const viewRows = Math.max(3, this.sess.rows - 2)
-    if (data === 'q' || data === 'Q' || data.includes(CTRL.C)) {
+    if (data === 'q' || data === 'Q' || data === '\x1b' || data.includes(CTRL.C)) {
       this.mode = 'line'
       this.pager = null
-      this.emit('\r\n\x1b[?25h')
+      this.emit('\x1b[2J\x1b[H\x1b[?25h')
       this.notifyMode('shell')
       this.showPrompt()
       return
