@@ -35,11 +35,9 @@ export type FsSpec = { [name: string]: FsSpec | string | FileSpec }
 const SPEC_KEYS = new Set(['content', 'mode', 'uid', 'gid', 'kind', 'mtime'])
 
 function isFileSpec(v: unknown): v is FileSpec {
-  return (
-    typeof v === 'object' &&
-    v !== null &&
-    Object.keys(v as object).every((k) => SPEC_KEYS.has(k))
-  )
+  const keys = typeof v === 'object' && v !== null ? Object.keys(v as object) : []
+  // an empty object {} means an empty DIRECTORY (e.g. ~/Documents)
+  return keys.length > 0 && keys.every((k) => SPEC_KEYS.has(k))
 }
 
 export class FsError extends Error {}
@@ -161,14 +159,26 @@ export class Fs {
     return fs
   }
 
-  /** Merge a content-authored spec into an existing tree (mission seeds). Idempotent. */
-  applySpec(dir: FsNode, spec: FsSpec, owner: string) {
+  /**
+   * Merge a content-authored spec into an existing tree (mission seeds).
+   * Idempotent: existing files are left alone; dir specs MERGE into existing
+   * dirs, so re-opening a mission never duplicates. With replaceFilesWithDirs,
+   * a 0-byte file blocking a dir-spec (a bug from older saves) is replaced by
+   * the seeded directory.
+   */
+  applySpec(
+    dir: FsNode,
+    spec: FsSpec,
+    owner: string,
+    opts: { replaceFilesWithDirs?: boolean } = {},
+  ) {
     for (const [name, v] of Object.entries(spec)) {
-      if (this.child(dir, name)) continue // already present — never duplicate
+      const existing = this.child(dir, name)
       if (typeof v === 'string') {
-        dir.children.push(fileNode(name, v, 0o644, owner, owner))
+        if (!existing) dir.children.push(fileNode(name, v, 0o644, owner, owner))
       } else if (isFileSpec(v)) {
         const f = v as FileSpec
+        if (existing) continue
         const node =
           (f.kind ?? 'file') === 'dir'
             ? dirNode(name, f.mode ?? 0o755, f.uid ?? owner, f.gid ?? owner)
@@ -176,9 +186,19 @@ export class Fs {
         if (f.mtime) node.mtime = f.mtime
         dir.children.push(node)
       } else {
-        const d = dirNode(name, 0o755, owner, owner)
-        dir.children.push(d)
-        this.applySpec(d, v as FsSpec, owner)
+        // dir spec — merge into an existing dir, or replace a blocking file
+        let d: FsNode | null = existing && existing.kind === 'dir' ? existing : null
+        if (!d) {
+          if (existing) {
+            const isZeroFile =
+              existing.kind === 'file' && existing.content === '' && opts.replaceFilesWithDirs
+            if (!isZeroFile) continue
+            dir.children = dir.children.filter((c) => c !== existing)
+          }
+          d = dirNode(name, 0o755, owner, owner)
+          dir.children.push(d)
+        }
+        this.applySpec(d, v as FsSpec, owner, opts)
       }
     }
   }

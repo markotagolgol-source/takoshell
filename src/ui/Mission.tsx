@@ -75,9 +75,15 @@ export function MissionScreen({
     } catch {
       sess = new ShellSession(baseFs())
     }
-    if (mission.seed && !restored) {
+    if (mission.seed) {
       const home = sess.fs.tryGet('/home/tux')
-      if (home) sess.fs.applySpec(home, mission.seed as Record<string, never>, 'tux')
+      // restored (older) snapshots re-apply the seed in repair mode: existing
+      // files stay, but dirs blocked by 0-byte files get rebuilt
+      if (home) {
+        sess.fs.applySpec(home, mission.seed as Record<string, never>, 'tux', {
+          replaceFilesWithDirs: restored,
+        })
+      }
     }
     if (mission.procSeed && !restored) {
       for (const p of mission.procSeed) {

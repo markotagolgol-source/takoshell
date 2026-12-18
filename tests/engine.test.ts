@@ -373,3 +373,40 @@ describe('chapters 2-8 commands', () => {
     expect(sess.fs.tryGet('/home/tux/index.html')?.content).toMatch(/gazette/)
   })
 })
+
+describe('seed specs (Lost & Found regression)', () => {
+  it('an empty object in a spec is an empty DIRECTORY, not a file', () => {
+    const fs = Fs.fromSpec({ home: { tux: { Documents: {}, Downloads: {} } } })
+    expect(fs.get('/home/tux/Documents').kind).toBe('dir')
+    expect(fs.get('/home/tux/Downloads').kind).toBe('dir')
+  })
+
+  it('dir seeds merge into existing dirs and are idempotent', () => {
+    const fs = Fs.fromSpec({ home: { tux: { Documents: {} } } })
+    const home = fs.get('/home/tux')
+    fs.applySpec(home, { Documents: { 'notes.txt': 'hello', archive: { 'code.txt': '8231' } } }, 'tux')
+    fs.applySpec(home, { Documents: { 'notes.txt': 'hello', archive: { 'code.txt': '8231' } } }, 'tux')
+    expect(fs.get('/home/tux/Documents/notes.txt').content).toBe('hello')
+    expect(fs.get('/home/tux/Documents/archive/code.txt').content).toBe('8231')
+    // no duplicates from re-application
+    expect(fs.get('/home/tux/Documents').children.filter((c) => c.name === 'archive').length).toBe(1)
+    expect(fs.get('/home/tux/Documents').children.filter((c) => c.name === 'notes.txt').length).toBe(1)
+  })
+
+  it('replaceFilesWithDirs heals a 0-byte file blocking a dir seed', () => {
+    const fs = Fs.fromSpec({ home: { tux: { Documents: {} } } })
+    // simulate the old bug: Documents exists as an empty FILE
+    fs.get('/home/tux').children = fs.get('/home/tux').children.filter((c) => c.name !== 'Documents')
+    fs.get('/home/tux').children.push({
+      name: 'Documents', kind: 'file', mode: 0o644, uid: 'tux', gid: 'tux', mtime: 0, content: '', children: [],
+    })
+    const home = fs.get('/home/tux')
+    // without the flag: blocked
+    fs.applySpec(home, { Documents: { 'door.txt': 'DOOR-CODE' } }, 'tux')
+    expect(fs.tryGet('/home/tux/Documents').kind).toBe('file')
+    // with the flag: healed
+    fs.applySpec(home, { Documents: { 'door.txt': 'DOOR-CODE' } }, 'tux', { replaceFilesWithDirs: true })
+    expect(fs.get('/home/tux/Documents').kind).toBe('dir')
+    expect(fs.get('/home/tux/Documents/door.txt').content).toBe('DOOR-CODE')
+  })
+})
