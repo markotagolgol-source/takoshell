@@ -403,7 +403,7 @@ describe('seed specs (Lost & Found regression)', () => {
     const home = fs.get('/home/tux')
     // without the flag: blocked
     fs.applySpec(home, { Documents: { 'door.txt': 'DOOR-CODE' } }, 'tux')
-    expect(fs.tryGet('/home/tux/Documents').kind).toBe('file')
+    expect(fs.tryGet('/home/tux/Documents')!.kind).toBe('file')
     // with the flag: healed
     fs.applySpec(home, { Documents: { 'door.txt': 'DOOR-CODE' } }, 'tux', { replaceFilesWithDirs: true })
     expect(fs.get('/home/tux/Documents').kind).toBe('dir')
