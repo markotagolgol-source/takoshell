@@ -28,6 +28,10 @@ export function MissionScreen({
   const [interactive, setInteractive] = useState<InteractiveShell | null>(null)
   const [resetKey, setResetKey] = useState(0)
   const [stepsDone, setStepsDone] = useState(ms.stepsDone)
+  // Which step's full card (command + teach + expect) is expanded. Follows the
+  // live step automatically; ← / → let the learner flip back to re-read any
+  // finished step (future steps stay folded — no spoilers).
+  const [viewStep, setViewStep] = useState(ms.stepsDone)
   const [showComplete, setShowComplete] = useState(false)
   const [stepPulse, setStepPulse] = useState(0)
   const celebrateTimer = useRef<number | null>(null)
@@ -154,6 +158,13 @@ export function MissionScreen({
   const currentStep: Step | null = mission.steps && stepsDone < totalSteps ? mission.steps[stepsDone] : null
   const nextId = nextMissionId(missionId)
 
+  // the newest readable step: the live one, or the last step after completion
+  const maxView = Math.max(0, Math.min(stepsDone, totalSteps - 1))
+  useEffect(() => {
+    // a fresh step takes the stage again — until the learner flips back
+    setViewStep(maxView)
+  }, [maxView])
+
   return (
     <div className="mission-screen">
       <header className="topbar mission-topbar">
@@ -193,18 +204,39 @@ export function MissionScreen({
             <div className="steps card">
               <div className="steps-head">
                 <h3>Quest log</h3>
-                <span className="dim">
-                  {Math.min(stepsDone, totalSteps)}/{totalSteps}
-                </span>
+                <div className="steps-nav">
+                  <button
+                    className="steps-arrow"
+                    onClick={() => setViewStep((v) => Math.max(0, v - 1))}
+                    disabled={viewStep <= 0}
+                    title="Re-read the previous step"
+                    aria-label="Previous step"
+                  >
+                    ←
+                  </button>
+                  <span className="dim" data-testid="steps-progress">
+                    {Math.min(stepsDone, totalSteps)}/{totalSteps}
+                  </span>
+                  <button
+                    className="steps-arrow"
+                    onClick={() => setViewStep((v) => Math.min(maxView, v + 1))}
+                    disabled={viewStep >= maxView}
+                    title="Forward — back toward the current step"
+                    aria-label="Next step"
+                  >
+                    →
+                  </button>
+                </div>
               </div>
               {mission.steps.map((s, i) => {
                 const state = i < stepsDone ? 'done' : i === stepsDone ? 'current' : 'future'
+                const viewing = i === viewStep
                 return (
-                  <div key={s.id} className={`step ${state}`} data-testid={`step-${i}`}>
+                  <div key={s.id} className={`step ${state}${viewing ? ' viewing' : ''}`} data-testid={`step-${i}`}>
                     <span className="step-marker">{i < stepsDone ? '✓' : i + 1}</span>
                     <span className="step-text">
                       {s.text}
-                      {s.command && i === stepsDone && (
+                      {s.command && viewing && i <= stepsDone && (
                         <span className="step-teach">
                           <code
                             className="step-cmd"

@@ -515,6 +515,45 @@ pre.solution {
   align-items: baseline;
 }
 
+/* ← / → to flip the quest log back through finished steps (and forward again) */
+.steps-nav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.steps-arrow {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--text);
+  border-radius: 8px;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.steps-arrow:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.steps-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* a past step opened again for reading — same panel as the live step */
+.step.viewing {
+  background: var(--panel2);
+}
+
+.step.done.viewing {
+  color: var(--text);
+}
+
 .steps {
   display: grid;
   gap: 6px;
