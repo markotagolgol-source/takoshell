@@ -39,6 +39,8 @@ export type Check =
   | { kind: 'outputMatches'; pattern: string }
   | { kind: 'exitCodeIs'; code: number }
   | { kind: 'allOf'; checks: Check[] }
+  | { kind: 'anyOf'; checks: Check[] }
+  | { kind: 'someFileBesides'; dir: string; exclude: string[] }
 
 export interface HintLadder {
   /** nudge 1: point at the idea, no tool names */

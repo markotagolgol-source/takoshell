@@ -415,3 +415,59 @@ it('a for-loop without done is incomplete (PS2), not silently broken', () => {
   expect(() => parse('for i in a b\ndo\necho x')).toThrow(ParseIncompleteError)
   expect(() => parse('for i in a b\ndo\necho x\ndone')).not.toThrow()
 })
+
+// ---------------------------------------------------------------------------
+// Wildcards (ch2.m2) — the rename step must credit ANY new name the learner
+// picked. Marko typed `mv a.txt l-a.txt` (lowercase L, a fair misread of the
+// digit 1 in a terminal font) and the old exact-name check refused to credit
+// a perfectly good rename. The lesson is mv-the-operation, not the name.
+// ---------------------------------------------------------------------------
+import { evalCheck } from '../src/game/checker'
+import { getMission } from '../src/content/registry'
+import { CommandEvent } from '../src/engine/shell'
+
+describe('Wildcards rename accepts any new name (regression: Marko l-a.txt)', () => {
+  const mission = getMission('ch2.m2')!
+  const STEPS = mission.steps!
+
+  async function evt(sess: ShellSession, line: string): Promise<CommandEvent> {
+    const out: string[] = []
+    const err: string[] = []
+    const rc = await sess.runLine(line, { out: (s) => out.push(s), err: (s) => err.push(s) })
+    return { line, rc, stdout: out.join(''), stderr: err.join('') }
+  }
+
+  async function firstThreeSteps(): Promise<ShellSession> {
+    const sess = makeSess(mission.seed as Record<string, unknown>)
+    const openers = ['cd docs && ls *.txt', 'mkdir copies', 'cp *.txt copies/']
+    for (let i = 0; i < 3; i++) {
+      const e = await evt(sess, openers[i])
+      expect(evalCheck(STEPS[i].check, { sess, evt: e }), `step ${i + 1} should fire`).toBe(true)
+    }
+    return sess
+  }
+
+  it('a rename to l-a.txt (lowercase L) completes the step', async () => {
+    const sess = await firstThreeSteps()
+    const e = await evt(sess, 'mv a.txt l-a.txt')
+    expect(evalCheck(STEPS[3].check, { sess, evt: e })).toBe(true)
+  })
+
+  it('the golden name 1-a.txt (digit one) still completes the step', async () => {
+    const sess = await firstThreeSteps()
+    const e = await evt(sess, 'mv a.txt 1-a.txt')
+    expect(evalCheck(STEPS[3].check, { sess, evt: e })).toBe(true)
+  })
+
+  it('a COPY is not a rename: a.txt still present, step must not fire', async () => {
+    const sess = await firstThreeSteps()
+    const e = await evt(sess, 'cp a.txt zzz.txt')
+    expect(evalCheck(STEPS[3].check, { sess, evt: e })).toBe(false)
+  })
+
+  it('step 1 accepts cd ~/docs too — cwdIs proves location, regex vouches the wildcard', async () => {
+    const sess = makeSess(mission.seed as Record<string, unknown>)
+    const e = await evt(sess, 'cd ~/docs && ls *.txt')
+    expect(evalCheck(STEPS[0].check, { sess, evt: e })).toBe(true)
+  })
+})

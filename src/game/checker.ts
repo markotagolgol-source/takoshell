@@ -104,6 +104,15 @@ export function evalCheck(check: Check, ctx: CheckCtx): boolean {
       return evt.rc === check.code
     case 'allOf':
       return check.checks.every((c) => evalCheck(c, ctx))
+    case 'anyOf':
+      return check.checks.some((c) => evalCheck(c, ctx))
+    case 'someFileBesides': {
+      // "the learner produced SOME new file here" — lets operations like
+      // "rename a.txt" pass under any name the learner chose
+      const { node } = fileCheck(sess, check.dir, user)
+      if (!node || node.kind !== 'dir') return false
+      return node.children.some((c) => c.kind === 'file' && !check.exclude.includes(c.name))
+    }
   }
 }
 

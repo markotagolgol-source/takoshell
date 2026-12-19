@@ -103,7 +103,9 @@ const CHAPTER_2: Chapter = {
           note: '&& runs the second command only if the first succeeds. Two commands, one line.',
           check: all(
             { kind: 'cwdIs', path: '/home/tux/docs' },
-            { kind: 'cmdRan', pattern: '^cd docs && ls \\*\\.txt\\s*$' },
+            // the cwdIs above already proves they got to docs — this regex only
+            // vouches for the wildcard (the lesson), any cd spelling passes
+            { kind: 'cmdRan', pattern: 'ls\\s+\\*\\.txt' },
           ),
         }),
         g({
@@ -135,9 +137,10 @@ const CHAPTER_2: Chapter = {
           teach:
             'mv with a new name in the same folder = rename. Same command as moving, because in Linux "moving" and "renaming" are the same operation under the hood.',
           expect: '(silence — a.txt is now called 1-a.txt)',
+          note: 'The new name starts with the DIGIT 1 (one) — but mv is the lesson: any new name you pick completes this step.',
           check: all(
             { kind: 'fileMissing', path: '/home/tux/docs/a.txt' },
-            { kind: 'fileExists', path: '/home/tux/docs/1-a.txt' },
+            { kind: 'someFileBesides', dir: '/home/tux/docs', exclude: ['b.txt', 'c.txt', 'a.log', 'copies'] },
           ),
         }),
       ],
