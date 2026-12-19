@@ -28,10 +28,13 @@ export function MissionScreen({
   const [interactive, setInteractive] = useState<InteractiveShell | null>(null)
   const [resetKey, setResetKey] = useState(0)
   const [stepsDone, setStepsDone] = useState(ms.stepsDone)
-  // Which step's full card (command + teach + expect) is expanded. Follows the
-  // live step automatically; ← / → let the learner flip back to re-read any
-  // finished step (future steps stay folded — no spoilers).
-  const [viewStep, setViewStep] = useState(ms.stepsDone)
+  // Which step's full card (command + teach + expect) is expanded. NOTHING
+  // auto-advances it (Marko: "let the user click continue") — finishing a step
+  // lights its ✓ and shows a Continue button instead. ← / → flip freely;
+  // future steps stay folded (no spoilers).
+  const [viewStep, setViewStep] = useState(() =>
+    Math.min(ms.stepsDone, Math.max(0, (mission.steps?.length ?? 1) - 1)),
+  )
   const [showComplete, setShowComplete] = useState(false)
   const [stepPulse, setStepPulse] = useState(0)
   const celebrateTimer = useRef<number | null>(null)
@@ -152,6 +155,7 @@ export function MissionScreen({
     onCompleteVisible?.(false)
     setShowComplete(false)
     setStepsDone(0)
+    setViewStep(0)
     setResetKey((k) => k + 1)
   }
 
@@ -160,10 +164,6 @@ export function MissionScreen({
 
   // the newest readable step: the live one, or the last step after completion
   const maxView = Math.max(0, Math.min(stepsDone, totalSteps - 1))
-  useEffect(() => {
-    // a fresh step takes the stage again — until the learner flips back
-    setViewStep(maxView)
-  }, [maxView])
 
   return (
     <div className="mission-screen">
@@ -261,6 +261,15 @@ export function MissionScreen({
                   </div>
                 )
               })}
+              {viewStep < maxView && (
+                <button
+                  className="btn step-continue"
+                  data-testid="step-continue"
+                  onClick={() => setViewStep((v) => Math.min(maxView, v + 1))}
+                >
+                  Continue to step {viewStep + 2} →
+                </button>
+              )}
               {missionWasDone && (
                 <p className="dim replay-note">Completed — replay freely, no XP twice, all glory twice.</p>
               )}
