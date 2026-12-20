@@ -1,19 +1,29 @@
 import { useGame } from '../game/GameContext'
 
-export function PenguinLogo({ size = 96 }: { size?: number }) {
+export function TakoLogo({ size = 96 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden>
-      <ellipse cx="50" cy="52" rx="30" ry="36" fill="#1c2333" stroke="#2a3350" strokeWidth="2" />
-      <ellipse cx="50" cy="60" rx="19" ry="26" fill="#f4f7ff" />
-      <circle cx="42" cy="36" r="4.5" fill="#0b0e18" />
-      <circle cx="58" cy="36" r="4.5" fill="#0b0e18" />
-      <circle cx="43.5" cy="34.5" r="1.4" fill="#fff" />
-      <circle cx="59.5" cy="34.5" r="1.4" fill="#fff" />
-      <path d="M46 44 L54 44 L50 51 Z" fill="#ffb454" />
-      <path d="M28 62 q-8 6 -4 14 q6 -2 8 -10 Z" fill="#1c2333" />
-      <path d="M72 62 q8 6 4 14 q-6 -2 -8 -10 Z" fill="#1c2333" />
-      <rect x="44" y="6" width="12" height="8" rx="2" fill="#ffb454" />
-      <rect x="47" y="2" width="6" height="5" rx="1" fill="#4cd7d0" />
+      {/* dome (mantle) */}
+      <ellipse cx="50" cy="44" rx="30" ry="27" fill="#ff9d6b" stroke="#2a3350" strokeWidth="2" />
+      {/* texture spots */}
+      <circle cx="32" cy="30" r="2.2" fill="#e8804f" />
+      <circle cx="68" cy="30" r="2.2" fill="#e8804f" />
+      <circle cx="50" cy="24" r="2.2" fill="#e8804f" />
+      {/* eyes */}
+      <circle cx="42" cy="44" r="4.5" fill="#0b0e18" />
+      <circle cx="58" cy="44" r="4.5" fill="#0b0e18" />
+      <circle cx="43.5" cy="42.5" r="1.4" fill="#fff" />
+      <circle cx="59.5" cy="42.5" r="1.4" fill="#fff" />
+      {/* smile */}
+      <path d="M43 55 q7 5 14 0" fill="none" stroke="#0b0e18" strokeWidth="2" strokeLinecap="round" />
+      {/* tentacles */}
+      <path d="M28 64 q-6 14 -14 18" fill="none" stroke="#ff9d6b" strokeWidth="7" strokeLinecap="round" />
+      <path d="M40 70 q-3 14 -8 22" fill="none" stroke="#ff9d6b" strokeWidth="7" strokeLinecap="round" />
+      <path d="M60 70 q3 14 8 22" fill="none" stroke="#ff9d6b" strokeWidth="7" strokeLinecap="round" />
+      <path d="M72 64 q6 14 14 18" fill="none" stroke="#ff9d6b" strokeWidth="7" strokeLinecap="round" />
+      {/* the same little hat the elder penguin wore */}
+      <rect x="44" y="10" width="12" height="8" rx="2" fill="#ffb454" />
+      <rect x="47" y="5" width="6" height="5" rx="1" fill="#4cd7d0" />
     </svg>
   )
 }
@@ -23,7 +33,7 @@ export function IntroScreen() {
   return (
     <div className="intro">
       <div className="intro-card">
-        <PenguinLogo size={110} />
+        <TakoLogo size={110} />
         <h1 className="brand pixel">TAKOSHELL</h1>
         <p className="tagline">Learn Linux by doing it — one tiny mission at a time.</p>
         <div className="intro-points">

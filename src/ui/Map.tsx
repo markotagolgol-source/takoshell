@@ -3,7 +3,7 @@ import { Mission } from '../content/types'
 import { useGame } from '../game/GameContext'
 import { levelForXp, nextLevelFor } from '../game/progression'
 import { missionSave } from '../game/save'
-import { PenguinLogo } from './Intro'
+import { TakoLogo } from './Intro'
 import { useState } from 'react'
 import { SettingsModal } from './Settings'
 
@@ -31,7 +31,7 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
     <div className="map-screen">
       <header className="topbar">
         <div className="topbar-brand">
-          <PenguinLogo size={30} />
+          <TakoLogo size={30} />
           <span className="brand-mini pixel">TAKOSHELL</span>
         </div>
         <div className="topbar-stats">
