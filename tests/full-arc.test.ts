@@ -19,13 +19,13 @@ const GOLDEN: Record<string, string[]> = {
   'ch1.m3': ['man ls', 'man mkdir', 'which cat'],
   'ch1.m4': ['cd ~/Documents', 'cat archive/2025/door_code.txt'],
   'ch1.m5': ['ls -a', 'cat .hidden_treasure', 'cat message_in_bottle.txt', 'echo $HOME', 'date', 'uname -a', 'history'],
-  // ---- ch2 File-Fu ----
+  // ---- ch2 Files & Finds ----
   'ch2.m1': ['touch notes.txt', 'cp notes.txt backup.txt', 'mv backup.txt Documents/', 'rm junk/old_report.txt', 'rm -r junk'],
   'ch2.m2': ['cd docs && ls *.txt', 'mkdir copies', 'cp *.txt copies/', 'mv a.txt 1-a.txt'],
   'ch2.m3': ['ls -a', 'cat .treasure_map'],
   'ch2.m4': ['find . -name "*.txt"', 'du -sh /var/log', 'df -h'],
   'ch2.m5': ['cd ~/work', 'rm tmp1.tmp tmp2.tmp'],
-  // ---- ch3 Text-Fu ----
+  // ---- ch3 Pipes & Greps ----
   'ch3.m1': ['cat app.log', 'grep ERROR app.log', 'grep ERROR app.log | wc -l', 'head -n 3 app.log', 'tail -n 3 app.log'],
   'ch3.m2': ['grep FAIL access.log | cut -d= -f2'],
   'ch3.m3': ['sort votes.txt', 'sort votes.txt | uniq -c', 'sort votes.txt | uniq -c | sort -nr'],

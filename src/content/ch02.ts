@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// ch02.ts — Chapter 2: File-Fu (5 missions)
+// ch02.ts — Chapter 2: Files & Finds (5 missions)
 // ---------------------------------------------------------------------------
 
 import { Chapter } from './types'
@@ -7,7 +7,7 @@ import { all, g } from './guide'
 
 const CHAPTER_2: Chapter = {
   id: 'ch2',
-  title: 'File-Fu',
+  title: 'Files & Finds',
   emoji: '🗂️',
   blurb: 'Create, copy, move, delete — and find anything, anywhere.',
   missions: [

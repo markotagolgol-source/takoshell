@@ -6,7 +6,7 @@ ashore on Shell Island: type real commands in a safe sandboxed terminal, beat
 missions, earn XP, keep a streak. No account, no install, no paywall.
 
 > Status: **full arc shipped** — all 8 chapters (35 missions) playable:
-> First Contact → File-Fu → Text-Fu → Editors Guild (nano & vim) →
+> First Contact → Files & Finds → Pipes & Greps → Editors Guild (nano & vim) →
 > Who Goes There (permissions) → Process Hunt → Packets & Packages (apt,
 > network) → ScriptCraft (final boss). Chapters unlock in sequence.
 

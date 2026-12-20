@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// ch03.ts — Chapter 3: Text-Fu (5 missions) — the pipes chapter
+// ch03.ts — Chapter 3: Pipes & Greps (5 missions) — the pipes chapter
 // ---------------------------------------------------------------------------
 
 import { Chapter } from './types'
@@ -18,7 +18,7 @@ const APP_LOG = [
 
 const CHAPTER_3: Chapter = {
   id: 'ch3',
-  title: 'Text-Fu',
+  title: 'Pipes & Greps',
   emoji: '🐉',
   blurb: 'Pipes, greps, and sorts. Make text do push-ups.',
   missions: [

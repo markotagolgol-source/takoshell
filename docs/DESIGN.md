@@ -48,8 +48,8 @@ self-discovery with a safety net; playful tone, zero condescension.
 | # | Chapter | You will be able to… | Mission types |
 |---|---|---|---|
 | 1 | 🌊 **First Contact** | run commands, move around, read files, use help/man/Tab/history | guided → 1 puzzle + playground |
-| 2 | 🗂️ **File-Fu** | create/copy/move/delete, globs, find things anywhere | guided → puzzle |
-| 3 | 🐉 **Text-Fu** | pipes, redirects, grep/sort/uniq/cut — "interrogate a log file" | guided → scenario teaser |
+| 2 | 🗂️ **Files & Finds** | create/copy/move/delete, globs, find things anywhere | guided → puzzle |
+| 3 | 🐉 **Pipes & Greps** | pipes, redirects, grep/sort/uniq/cut — "interrogate a log file" | guided → scenario teaser |
 | 4 | ✒️ **The Editors Guild** | nano basics, vim survival (i, Esc, :wq — and the exit-vim badge) | guided → puzzle |
 | 5 | 🛡️ **Who Goes There** | read `ls -l`, chmod/chown, sudo, fix broken permissions | guided → scenario |
 | 6 | 🎯 **Process Hunt** | ps/top/kill/jobs/& , kill a runaway process | guided → scenario |
@@ -135,5 +135,5 @@ learning experience. The app runs offline after first load.
 
 **Open questions for you (answer in one line each):**
 1. Name "TakoShell" — keep, or rename? (tagline: "Learn Linux by doing it")
-2. Arc order OK? (e.g. swap Editors Guild before Text-Fu if you prefer)
+2. Arc order OK? (e.g. swap Editors Guild before Pipes & Greps if you prefer)
 3. Tone: currently playful-with-a-sensei-penguin. More game-y? More serious?
