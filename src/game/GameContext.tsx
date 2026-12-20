@@ -43,6 +43,12 @@ interface GameContextValue {
   recordCommand: (mission: Mission, sess: ShellSession, evt: CommandEvent) => CommandOutcome
   /** freshSteps forces progress to 0 even for done missions (practice runs) */
   resetMission: (missionId: string, opts?: { freshSteps?: boolean }) => void
+  /**
+   * Repair a stuck run: the UI shows every step ✓ but the save says
+   * in-progress (a corrupted/lost completion commit). Marks the mission done
+   * without re-granting XP — no rewards twice, no stuck learners.
+   */
+  healMissionDone: (missionId: string) => void
   wipeAll: () => void
   exportSave: () => string
   importSave: (json: string) => boolean
@@ -238,6 +244,27 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     [commit],
   )
 
+  // Repair a stuck run (UI shows all steps done but the save says
+  // in-progress). Marks done WITHOUT rewards — XP never grants twice anyway,
+  // and a missing completion commit means it was already granted or lost in
+  // whatever glitch stuck the save; either way the learner is unblocked.
+  const healMissionDone = useCallback(
+    (missionId: string) => {
+      const cur = saveRef.current
+      const ms = missionSave(cur, missionId)
+      if (ms.status === 'done') return
+      const next = {
+        ...cur,
+        missions: {
+          ...cur.missions,
+          [missionId]: { ...ms, status: 'done', completedAt: ms.completedAt ?? Date.now() } as MissionSave,
+        },
+      }
+      commit(next)
+    },
+    [commit],
+  )
+
   const wipeAll = useCallback(() => {
     eraseSave()
     const fresh = defaultSave()
@@ -272,6 +299,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       revealHint,
       recordCommand,
       resetMission,
+      healMissionDone,
       wipeAll,
       exportSave,
       importSave,
@@ -286,6 +314,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       revealHint,
       recordCommand,
       resetMission,
+      healMissionDone,
       wipeAll,
       exportSave,
       importSave,

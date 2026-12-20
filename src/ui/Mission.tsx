@@ -83,10 +83,24 @@ export function MissionScreen({
 
   const totalSteps = eff.steps?.length ?? 0
   const missionWasDone = ms.status === 'done'
+  // What the learner can SEE is the source of truth for affordances: if every
+  // visible step is ✓, completion buttons must show even if a glitch left the
+  // save's status behind (stuck runs heal via healMissionDone below).
+  const effDone = missionWasDone || (totalSteps > 0 && stepsDone >= totalSteps)
   // only exercise missions get a practice set; explaining pages (playgrounds)
   // and missions without authored variants show no practice button at all
   const hasExercise = (mission.steps?.length ?? 0) > 0 || (!!mission.goal && mission.type !== 'playground')
   const canPractice = hasExercise && !!p
+
+  // save self-heal: all visible steps ✓ but the save says in-progress — the
+  // completion commit was lost. Without this the run is stuck forever: the
+  // record loop starts at stepsDone (= total) and never re-commits 'done'.
+  useEffect(() => {
+    if (eff.steps && stepsDone >= eff.steps.length && ms.status !== 'done') {
+      game.healMissionDone(missionId)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepsDone, ms.status, missionId])
 
   useEffect(() => {
     // Build (or restore) the sandbox for this mission. The content seed is only
@@ -313,7 +327,7 @@ export function MissionScreen({
                   Continue to step {viewStep + 2} →
                 </button>
               )}
-              {missionWasDone && (
+              {effDone && (
                 <p className="dim replay-note">Completed — replay freely, no XP twice, all glory twice.</p>
               )}
             </div>
@@ -326,7 +340,7 @@ export function MissionScreen({
             </div>
           )}
 
-          {missionWasDone && (
+          {effDone && (
             <div className="mission-next-actions">
               {canPractice && (
                 <button className="btn btn-ghost" onClick={togglePractice} data-testid="practice-btn">
