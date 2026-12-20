@@ -41,7 +41,8 @@ interface GameContextValue {
   awardBadge: (id: string, silent?: boolean) => void
   revealHint: (missionId: string) => void
   recordCommand: (mission: Mission, sess: ShellSession, evt: CommandEvent) => CommandOutcome
-  resetMission: (missionId: string) => void
+  /** freshSteps forces progress to 0 even for done missions (practice runs) */
+  resetMission: (missionId: string, opts?: { freshSteps?: boolean }) => void
   wipeAll: () => void
   exportSave: () => string
   importSave: (json: string) => boolean
@@ -218,14 +219,18 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   )
 
   const resetMission = useCallback(
-    (missionId: string) => {
+    (missionId: string, opts?: { freshSteps?: boolean }) => {
       const cur = saveRef.current
       const ms = missionSave(cur, missionId)
       const next = {
         ...cur,
         missions: {
           ...cur.missions,
-          [missionId]: { ...ms, vm: undefined, stepsDone: ms.status === 'done' ? ms.stepsDone : 0 } as MissionSave,
+          [missionId]: {
+            ...ms,
+            vm: undefined,
+            stepsDone: opts?.freshSteps || ms.status !== 'done' ? 0 : ms.stepsDone,
+          } as MissionSave,
         },
       }
       commit(next)

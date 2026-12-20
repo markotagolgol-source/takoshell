@@ -79,6 +79,34 @@ export interface Goal {
   hints: HintLadder
 }
 
+/**
+ * A fresh exercise set served by "🔁 Need more practice". Anything omitted
+ * falls back to the lesson version — a practice set swaps the seed data AND
+ * the steps/goal so the learner solves NEW exercises, not the same ones.
+ */
+export interface MissionPractice {
+  /** short quest-log tag while this set is loaded, e.g. "a new intruder" */
+  label?: string
+  /** replaces story lines while practicing (goal/scenario missions) */
+  story?: string[]
+  /** replaces briefing lines while practicing */
+  briefing?: string[]
+  /** replaces the terminal motd while practicing */
+  motd?: string[]
+  /** replaces the home-relative sandbox seed */
+  seed?: Record<string, unknown>
+  /** replaces the absolute-path seed (scenarios) */
+  absoluteSeed?: Record<string, string>
+  /** replaces the fake process seed */
+  procSeed?: { pid: number; user?: string; cmd: string; cpu?: number; mem?: number }[]
+  /** replacement guided steps */
+  steps?: Step[]
+  /** replacement puzzle/scenario goal */
+  goal?: Goal
+  /** golden path that completes this set (drives the robot test) */
+  solution: string[]
+}
+
 export interface Mission {
   id: string
   chapterId: string
@@ -100,6 +128,8 @@ export interface Mission {
   /** guided missions use steps; puzzle/scenario use goal */
   steps?: Step[]
   goal?: Goal
+  /** alternate exercise set for "🔁 Need more practice" runs */
+  practice?: MissionPractice
   xp: number
   /** playground missions: suggested experiments instead of steps */
   suggestions?: string[]

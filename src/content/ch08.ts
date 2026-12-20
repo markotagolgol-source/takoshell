@@ -192,6 +192,7 @@ const CHAPTER_8: Chapter = {
         'YOUR GOAL: the hog file must be GONE, and ~/cleanup_status.txt must contain "cleaned".',
         'Check df -h first if you want to see the fire. Then: write the script, chmod +x, run it.',
       ],
+      absoluteSeed: { '/var/log/disk_hog.log': 'panic panic panic\n' },
 
       goal: {
         text: '/var/log/disk_hog.log deleted and ~/cleanup_status.txt contains cleaned.',
@@ -200,10 +201,10 @@ const CHAPTER_8: Chapter = {
           { kind: 'fileContains', path: '/home/tako/cleanup_status.txt', pattern: 'cleaned' },
         ),
         hints: {
-          idea: 'The script needs two lines: rm /var/log/disk_hog.log and echo cleaned > ~/cleanup_status.txt. The > writes echo\'s words INTO the file.',
-          tool: 'nano cleanup.sh → rm /var/log/disk_hog.log → echo cleaned > /home/tako/cleanup_status.txt',
+          idea: 'The script needs two lines: sudo rm /var/log/disk_hog.log and echo cleaned > ~/cleanup_status.txt. The > writes echo\'s words INTO the file.',
+          tool: 'nano cleanup.sh → sudo rm /var/log/disk_hog.log → echo cleaned > /home/tako/cleanup_status.txt',
           example: 'nano cleanup.sh, type those two lines, Ctrl+O Enter Ctrl+X, chmod +x cleanup.sh, ./cleanup.sh',
-          solution: 'nano cleanup.sh (2 lines: rm /var/log/disk_hog.log   then   echo cleaned > /home/tako/cleanup_status.txt), chmod +x cleanup.sh, ./cleanup.sh',
+          solution: 'nano cleanup.sh (2 lines: sudo rm /var/log/disk_hog.log   then   echo cleaned > /home/tako/cleanup_status.txt), chmod +x cleanup.sh, ./cleanup.sh',
         },
       },
     },

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { getMission, nextMissionId } from '../content/registry'
-import { HintLadder, Step } from '../content/types'
+import { HintLadder, Mission, Step } from '../content/types'
 import { useGame } from '../game/GameContext'
 import { baseFs } from '../engine/basefs'
 import { InteractiveShell, ModeInfo } from '../engine/interactive'
@@ -37,6 +37,8 @@ export function MissionScreen({
   )
   const [showComplete, setShowComplete] = useState(false)
   const [stepPulse, setStepPulse] = useState(0)
+  // "🔁 Need more practice" runs: load the mission's alternate exercise set
+  const [practiceOn, setPracticeOn] = useState(false)
   const celebrateTimer = useRef<number | null>(null)
   const awaitingCelebration = useRef(false)
   const celebrationScheduled = useRef(false)
@@ -63,8 +65,28 @@ export function MissionScreen({
   const sessRef = useRef<ShellSession | null>(null)
   const handleCommandRef = useRef<(evt: CommandEvent) => void>(() => {})
 
-  const totalSteps = mission.steps?.length ?? 0
+  // the mission as seen during THIS run: a practice run swaps in the alternate
+  // exercise set (seed, steps, goal, briefing) while keeping the mission's id/xp
+  const p = mission.practice
+  const eff: Mission = practiceOn && p
+    ? {
+        ...mission,
+        briefing: p.briefing ?? mission.briefing,
+        motd: p.motd ?? mission.motd,
+        seed: p.seed ?? mission.seed,
+        absoluteSeed: p.absoluteSeed ?? mission.absoluteSeed,
+        procSeed: p.procSeed ?? mission.procSeed,
+        steps: p.steps ?? mission.steps,
+        goal: p.goal ?? mission.goal,
+      }
+    : mission
+
+  const totalSteps = eff.steps?.length ?? 0
   const missionWasDone = ms.status === 'done'
+  // only exercise missions get a practice set; explaining pages (playgrounds)
+  // and missions without authored variants show no practice button at all
+  const hasExercise = (mission.steps?.length ?? 0) > 0 || (!!mission.goal && mission.type !== 'playground')
+  const canPractice = hasExercise && !!p
 
   useEffect(() => {
     // Build (or restore) the sandbox for this mission. The content seed is only
@@ -82,30 +104,30 @@ export function MissionScreen({
     } catch {
       sess = new ShellSession(baseFs())
     }
-    if (mission.seed) {
+    if (eff.seed) {
       const home = sess.fs.tryGet('/home/tako')
       // restored (older) snapshots re-apply the seed in repair mode: existing
       // files stay, but dirs blocked by 0-byte files get rebuilt
       if (home) {
-        sess.fs.applySpec(home, mission.seed as Record<string, never>, 'tako', {
+        sess.fs.applySpec(home, eff.seed as Record<string, never>, 'tako', {
           replaceFilesWithDirs: restored,
         })
       }
     }
-    if (mission.procSeed && !restored) {
-      for (const p of mission.procSeed) {
+    if (eff.procSeed && !restored) {
+      for (const proc of eff.procSeed) {
         sess.systemProcs.push({
-          pid: p.pid,
-          user: p.user ?? 'tako',
-          cmd: p.cmd,
-          cpu: p.cpu ?? 1,
-          mem: p.mem ?? 10,
+          pid: proc.pid,
+          user: proc.user ?? 'tako',
+          cmd: proc.cmd,
+          cpu: proc.cpu ?? 1,
+          mem: proc.mem ?? 10,
           state: 'running',
         })
       }
     }
-    if (mission.absoluteSeed) {
-      for (const [abs, content] of Object.entries(mission.absoluteSeed)) {
+    if (eff.absoluteSeed) {
+      for (const [abs, content] of Object.entries(eff.absoluteSeed)) {
         if (restored && sess.fs.tryGet(abs)) continue // already in the snapshot
         const owner = abs.startsWith('/etc') || abs.startsWith('/var') || abs.startsWith('/root') ? 'root' : 'tako'
         sess.fs.createFileDeep(abs, content, owner)
@@ -114,7 +136,7 @@ export function MissionScreen({
     sessRef.current = sess
 
     const shell = new InteractiveShell(sess, {
-      motd: mission.motd,
+      motd: eff.motd,
       onCommand: (evt) => handleCommandRef.current(evt),
     })
     shell.onTab = () => game.awardBadge('tab-master')
@@ -133,7 +155,7 @@ export function MissionScreen({
   handleCommandRef.current = (evt: CommandEvent) => {
     const sess = sessRef.current
     if (!sess) return
-    const outcome = game.recordCommand(mission, sess, evt)
+    const outcome = game.recordCommand(eff, sess, evt)
     if (outcome.stepsJustCompleted > 0) {
       setStepsDone(outcome.stepsDone)
       setStepPulse((p) => p + 1)
@@ -154,12 +176,28 @@ export function MissionScreen({
     celebrationScheduled.current = false
     onCompleteVisible?.(false)
     setShowComplete(false)
+    setPracticeOn(false)
     setStepsDone(0)
     setViewStep(0)
     setResetKey((k) => k + 1)
   }
 
-  const currentStep: Step | null = mission.steps && stepsDone < totalSteps ? mission.steps[stepsDone] : null
+  // enter (or leave) the practice exercise set: reset the sandbox and progress
+  // so the alternate steps/goal can be played from zero
+  const togglePractice = () => {
+    game.resetMission(missionId, { freshSteps: true })
+    if (celebrateTimer.current) clearTimeout(celebrateTimer.current)
+    awaitingCelebration.current = false
+    celebrationScheduled.current = false
+    onCompleteVisible?.(false)
+    setShowComplete(false)
+    setStepsDone(0)
+    setViewStep(0)
+    setPracticeOn((v) => !v)
+    setResetKey((k) => k + 1)
+  }
+
+  const currentStep: Step | null = eff.steps && stepsDone < totalSteps ? eff.steps[stepsDone] : null
   const nextId = nextMissionId(missionId)
 
   // the newest readable step: the live one, or the last step after completion
@@ -185,25 +223,30 @@ export function MissionScreen({
 
       <div className="mission-grid">
         <aside className="mission-panel">
-          {mission.story && (
+          {eff.story && (
             <div className="story card">
-              {mission.story.map((line, i) => (
+              {eff.story.map((line, i) => (
                 <p key={i}>{line}</p>
               ))}
             </div>
           )}
-          {mission.briefing.length > 0 && (
+          {eff.briefing.length > 0 && (
             <div className="briefing card">
-              {mission.briefing.map((line, i) => (
+              {eff.briefing.map((line, i) => (
                 <p key={i}>{line}</p>
               ))}
             </div>
           )}
 
-          {mission.steps && (
+          {eff.steps && (
             <div className="steps card">
               <div className="steps-head">
                 <h3>Quest log</h3>
+                {practiceOn && p && (
+                  <span className="practice-chip" data-testid="practice-chip">
+                    {p.label ?? 'practice round'}
+                  </span>
+                )}
                 <div className="steps-nav">
                   <button
                     className="steps-arrow"
@@ -228,7 +271,7 @@ export function MissionScreen({
                   </button>
                 </div>
               </div>
-              {mission.steps.map((s, i) => {
+              {eff.steps.map((s, i) => {
                 const state = i < stepsDone ? 'done' : i === stepsDone ? 'current' : 'future'
                 const viewing = i === viewStep
                 return (
@@ -276,18 +319,20 @@ export function MissionScreen({
             </div>
           )}
 
-          {mission.goal && (
+          {eff.goal && (
             <div className="goal card">
               <h3>🎯 Goal</h3>
-              <p>{mission.goal.text}</p>
+              <p>{eff.goal.text}</p>
             </div>
           )}
 
           {missionWasDone && (
             <div className="mission-next-actions">
-              <button className="btn btn-ghost" onClick={doReset}>
-                🔁 Need more practice
-              </button>
+              {canPractice && (
+                <button className="btn btn-ghost" onClick={togglePractice} data-testid="practice-btn">
+                  {practiceOn ? '↩ Back to the lesson exercise' : '🔁 Need more practice'}
+                </button>
+              )}
               {nextId && (
                 <button
                   className="btn"

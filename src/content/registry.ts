@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 
 import { Chapter, Mission } from './types'
+import { PRACTICE } from './practice'
 import { CHAPTER_1 } from './ch01'
 import { CHAPTER_2 } from './ch02'
 import { CHAPTER_3 } from './ch03'
@@ -25,7 +26,11 @@ export const CHAPTERS: Chapter[] = [
 ]
 
 export function allMissions(): Mission[] {
-  return CHAPTERS.flatMap((c) => c.missions)
+  // practice sets live in their own annex file, attached here so the rest of
+  // the app sees them as ordinary mission fields
+  return CHAPTERS.flatMap((c) => c.missions).map((m) =>
+    PRACTICE[m.id] ? { ...m, practice: PRACTICE[m.id] } : m,
+  )
 }
 
 export function getMission(id: string): Mission | undefined {

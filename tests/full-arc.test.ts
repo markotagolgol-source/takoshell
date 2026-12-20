@@ -54,7 +54,7 @@ const GOLDEN: Record<string, string[]> = {
   'ch8.m1': ['nano hello.sh', 'echo "echo Hello from TakoShell" > hello.sh', 'chmod +x hello.sh', './hello.sh'],
   'ch8.m2': ['nano greet.sh', "echo 'NAME=${1:-friend}' > greet.sh", "echo 'echo \"hello, $NAME\"' >> greet.sh", 'bash greet.sh', 'bash greet.sh Tako'],
   'ch8.m3': ['nano count.sh', "echo 'for fruit in apple pear mango' > count.sh", "echo 'do' >> count.sh", "echo '  echo \"fruit: $fruit\"' >> count.sh", "echo 'done' >> count.sh", "echo '[ -d ~/dojo ] && echo \"the dojo still stands\"' >> count.sh", 'bash count.sh'],
-  'ch8.m4': ['df -h', 'nano cleanup.sh', "echo 'rm /var/log/disk_hog.log' > cleanup.sh", "echo 'echo cleaned > /home/tako/cleanup_status.txt' >> cleanup.sh", 'chmod +x cleanup.sh', './cleanup.sh'],
+  'ch8.m4': ['df -h', 'nano cleanup.sh', "echo 'sudo rm /var/log/disk_hog.log' > cleanup.sh", "echo 'echo cleaned > /home/tako/cleanup_status.txt' >> cleanup.sh", 'chmod +x cleanup.sh', './cleanup.sh'],
   'ch8.m5': ['cat .lighthouse_hint.txt', 'sudo sed -i "s/enabled=no/enabled=yes/" /etc/lighthouse.conf', 'sudo kill 777', 'nano start_lighthouse.sh', "echo 'echo LIGHTHOUSE ON' > start_lighthouse.sh", 'chmod +x start_lighthouse.sh', './start_lighthouse.sh'],
 }
 
@@ -161,4 +161,78 @@ describe('FULL ARC ROBOT — every mission completes via its golden path', () =>
       }
     }
   })
+})
+
+describe('PRACTICE SETS — "Need more practice" serves fresh, completable exercises', () => {
+  const missions = allMissions()
+
+  it('every exercise mission has a practice set; explainer pages do not', () => {
+    for (const m of missions) {
+      const hasExercise = (m.steps?.length ?? 0) > 0 || (!!m.goal && m.type !== 'playground')
+      if (hasExercise) {
+        expect(m.practice, `${m.id} is an exercise mission and needs a practice set`).toBeDefined()
+      } else {
+        expect(m.practice, `${m.id} has no exercise and must NOT offer practice`).toBeUndefined()
+      }
+    }
+  })
+
+  it('practice sets actually differ from the lesson exercises', () => {
+    for (const m of missions) {
+      const p = m.practice
+      if (!p) continue
+      const changed =
+        (p.steps && p.steps !== m.steps) ||
+        (p.goal && p.goal !== m.goal) ||
+        (p.seed && p.seed !== m.seed) ||
+        (p.absoluteSeed && p.absoluteSeed !== m.absoluteSeed) ||
+        (p.procSeed && p.procSeed !== m.procSeed)
+      expect(changed, `${m.id} practice set must swap something`).toBeTruthy()
+    }
+  })
+
+  for (const m of missions) {
+    const p = m.practice
+    if (!p) continue
+    it(`${m.id} · practice set completes via its golden path`, async () => {
+      const eff: Mission = {
+        ...m,
+        seed: p.seed ?? m.seed,
+        absoluteSeed: p.absoluteSeed ?? m.absoluteSeed,
+        procSeed: p.procSeed ?? m.procSeed,
+        steps: p.steps ?? m.steps,
+        goal: p.goal ?? m.goal,
+      }
+      const cmds = p.solution
+      expect(cmds.length, `${m.id} practice needs a solution path`).toBeGreaterThan(0)
+      const sess = buildSession(eff)
+      let stepsDone = 0
+      const total = eff.steps ? eff.steps.length : 1
+      const trace: string[] = []
+
+      for (let i = 0; i < cmds.length; i++) {
+        const line = cmds[i]
+        const { rc, stdout, stderr } = await run(sess, line)
+        const evt: CommandEvent = { line, rc, stdout, stderr }
+        const next = advance(eff, sess, stepsDone, evt)
+        if (next === stepsDone) {
+          if (eff.goal) continue
+          const step = eff.steps?.[stepsDone]
+          let detail = ''
+          if (step) {
+            const checks = step.check.kind === 'allOf' ? step.check.checks : [step.check]
+            detail =
+              ' | failed parts: ' +
+              checks
+                .filter((c) => !evalCheck(c, { sess, evt }))
+                .map((c) => `${c.kind}${'pattern' in c ? ':' + c.pattern : ''}${'path' in c ? ':' + c.path : ''}`)
+                .join(', ')
+          }
+          trace.push(`step ${stepsDone + 1} did not advance after: ${line} (rc=${rc})${detail} stderr=${stderr.slice(0, 100)}`)
+        }
+        stepsDone = next
+      }
+      expect(stepsDone, `${m.id} practice completed${trace.length ? ' — blocked:\\n' + trace.join('\\n') : ''}`).toBe(total)
+    })
+  }
 })
