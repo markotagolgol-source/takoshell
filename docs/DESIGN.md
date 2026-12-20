@@ -78,8 +78,8 @@ Mix shifts guided-heavy early → puzzle/scenario-heavy later.
 
 ## 5 · Fun mechanics (all in v1, not bolted on later)
 
-- **XP + Tako growth stages**: 🥚 Egg → 🐣 Hatchling → 🐤 Fledgling → 🐧 Penguin →
-  🐧 Emperor → 🌟 Shell Sage → 🏆 Tako Incarnate (level-up celebration included).
+- **XP + Tako growth stages**: 🥚 Egg → 🐣 Hatchling → 🫧 Drifter → 🐙 Inkling →
+  🐙 Emperor Tako → 🌟 Shell Sage → 🏆 Tako Incarnate (level-up celebration included).
 - **Daily streak flame 🔥** — come back tomorrow, keep the fire.
 - **Badges** (6 at slice: First Contact, Ask the Sensei, Tab Slasher, Man Page Monk,
   Untouchable = flawless run, On Fire = 3-day streak) + badge shelf on the map.

@@ -13,9 +13,9 @@ export interface LevelDef {
 export const LEVELS: LevelDef[] = [
   { n: 1, title: 'Egg', emoji: '🥚', xp: 0 },
   { n: 2, title: 'Hatchling', emoji: '🐣', xp: 60 },
-  { n: 3, title: 'Fledgling', emoji: '🐤', xp: 200 },
-  { n: 4, title: 'Penguin', emoji: '🐧', xp: 450 },
-  { n: 5, title: 'Emperor Penguin', emoji: '🐧', xp: 800 },
+  { n: 3, title: 'Drifter', emoji: '🫧', xp: 200 },
+  { n: 4, title: 'Inkling', emoji: '🐙', xp: 450 },
+  { n: 5, title: 'Emperor Tako', emoji: '🐙', xp: 800 },
   { n: 6, title: 'Shell Sage', emoji: '🌟', xp: 1350 },
   { n: 7, title: 'Tako Incarnate', emoji: '🏆', xp: 2100 },
 ]
