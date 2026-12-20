@@ -26,7 +26,7 @@ npm run preview      # serve dist locally to sanity-check
 Tests:
 
 ```bash
-npm test             # 27 engine tests (parser, fs, pipes, permissions, scripts)
+npm test             # 77 tests (engine: parser, fs, pipes, permissions, scripts + full-arc)
 ```
 
 ## What to click (first 60 seconds)

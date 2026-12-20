@@ -283,6 +283,23 @@ export function MissionScreen({
             </div>
           )}
 
+          {missionWasDone && (
+            <div className="mission-next-actions">
+              <button className="btn btn-ghost" onClick={doReset}>
+                🔁 Need more practice
+              </button>
+              {nextId && (
+                <button
+                  className="btn"
+                  data-testid="mission-continue"
+                  onClick={() => onOpenMission(nextId)}
+                >
+                  Continue →
+                </button>
+              )}
+            </div>
+          )}
+
           {mission.suggestions && mission.suggestions.length > 0 && (
             <div className="suggestions card">
               <h3>Things to try</h3>
@@ -356,6 +373,10 @@ export function MissionScreen({
             onBack()
           }}
           onReplay={doReset}
+          onClose={() => {
+            onCompleteVisible?.(false)
+            setShowComplete(false)
+          }}
           next={nextId ? { id: nextId, title: getMission(nextId)!.title, emoji: getMission(nextId)!.emoji } : null}
           onNext={(id) => {
             onCompleteVisible?.(false)
@@ -450,6 +471,7 @@ function MissionComplete({
   badges,
   onBack,
   onReplay,
+  onClose,
   next,
   onNext,
 }: {
@@ -460,6 +482,7 @@ function MissionComplete({
   badges: string[]
   onBack: () => void
   onReplay: () => void
+  onClose: () => void
   next: { id: string; title: string; emoji: string } | null
   onNext: (id: string) => void
 }) {
@@ -467,6 +490,14 @@ function MissionComplete({
     <div className="overlay" data-testid="mission-complete">
       <Confetti />
       <div className="overlay-card complete-card">
+        <button
+          className="overlay-close"
+          onClick={onClose}
+          aria-label="Close"
+          title="Close — stay on this mission"
+        >
+          ✕
+        </button>
         <div className="complete-emoji">{emoji}</div>
         <h2 className="pixel">MISSION COMPLETE</h2>
         <p className="complete-title">{missionTitle}</p>

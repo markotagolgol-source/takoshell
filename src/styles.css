@@ -509,6 +509,18 @@ pre.solution {
   border-left: 3px solid var(--accent2);
 }
 
+/* done-mission sidebar actions: practice again, or move on */
+.mission-next-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.mission-next-actions .btn {
+  width: 100%;
+}
+
 .steps-head {
   display: flex;
   justify-content: space-between;
@@ -835,6 +847,32 @@ pre.solution {
 .complete-emoji,
 .levelup-emoji {
   font-size: 52px;
+}
+
+.complete-card {
+  position: relative;
+}
+
+.overlay-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--dim);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.overlay-close:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: rotate(90deg);
 }
 
 .complete-card h2,
