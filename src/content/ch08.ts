@@ -34,13 +34,13 @@ const CHAPTER_8: Chapter = {
         g({
           id: 's2',
           text: 'Type this line inside nano, then Ctrl+O, Enter, Ctrl+X to save & exit:',
-          cmd: 'echo Hello from ShellFu',
+          cmd: 'echo Hello from TakoShell',
           teach:
             'One line, one command — scripts start small. echo prints; when this file runs, that echo fires. Every giant deployment script started exactly like this.',
           expect: 'back at the prompt',
           check: all(
-            { kind: 'fileExists', path: '/home/tux/hello.sh' },
-            { kind: 'fileContains', path: '/home/tux/hello.sh', pattern: 'echo Hello from ShellFu' },
+            { kind: 'fileExists', path: '/home/tako/hello.sh' },
+            { kind: 'fileContains', path: '/home/tako/hello.sh', pattern: 'echo Hello from TakoShell' },
           ),
         }),
         g({
@@ -52,7 +52,7 @@ const CHAPTER_8: Chapter = {
           expect: '(silence)',
           check: all(
             { kind: 'cmdRan', pattern: '^chmod\\s+\\+x\\s+hello\\.sh\\s*$' },
-            { kind: 'fileModeIs', path: '/home/tux/hello.sh', mode: '755' },
+            { kind: 'fileModeIs', path: '/home/tako/hello.sh', mode: '755' },
           ),
         }),
         g({
@@ -61,10 +61,10 @@ const CHAPTER_8: Chapter = {
           cmd: './hello.sh',
           teach:
             './ means "right here, this file". The shell reads hello.sh, executes every line, and vanishes. You just automated something. Everything else in this chapter builds on this beat: write, chmod, run.',
-          expect: 'Hello from ShellFu',
+          expect: 'Hello from TakoShell',
           check: all(
             { kind: 'cmdRan', pattern: '^\\./hello\\.sh\\s*$' },
-            { kind: 'outputMatches', pattern: 'Hello from ShellFu' },
+            { kind: 'outputMatches', pattern: 'Hello from TakoShell' },
           ),
         }),
       ],
@@ -105,13 +105,13 @@ const CHAPTER_8: Chapter = {
         g({
           id: 's3',
           text: 'Now pass an argument:',
-          cmd: 'bash greet.sh Tux',
+          cmd: 'bash greet.sh Tako',
           teach:
-            'Tux landed in $1, so the script greeted YOU. Arguments are how real tools take input: cp a b, kill 666 — every command you have learned takes arguments the same way.',
-          expect: 'hello, Tux',
+            'Tako landed in $1, so the script greeted YOU. Arguments are how real tools take input: cp a b, kill 666 — every command you have learned takes arguments the same way.',
+          expect: 'hello, Tako',
           check: all(
-            { kind: 'cmdRan', pattern: '^bash\\s+greet\\.sh\\s+Tux\\s*$' },
-            { kind: 'outputMatches', pattern: 'hello, Tux' },
+            { kind: 'cmdRan', pattern: '^bash\\s+greet\\.sh\\s+Tako\\s*$' },
+            { kind: 'outputMatches', pattern: 'hello, Tako' },
           ),
         }),
       ],
@@ -147,8 +147,8 @@ const CHAPTER_8: Chapter = {
           expect: 'fruit: apple / fruit: pear / fruit: mango — three lines',
           check: all(
             { kind: 'cmdRan', pattern: '^bash\\s+count\\.sh\\s*$' },
-            { kind: 'fileContains', path: '/home/tux/count.sh', pattern: 'for fruit in' },
-            { kind: 'fileContains', path: '/home/tux/count.sh', pattern: 'echo "fruit: \\$fruit"' },
+            { kind: 'fileContains', path: '/home/tako/count.sh', pattern: 'for fruit in' },
+            { kind: 'fileContains', path: '/home/tako/count.sh', pattern: 'echo "fruit: \\$fruit"' },
             { kind: 'outputMatches', pattern: 'fruit: mango' },
           ),
         }),
@@ -160,7 +160,7 @@ const CHAPTER_8: Chapter = {
             'This is an if in disguise: [ -d ~/dojo ] tests "is ~/dojo a directory?" and && runs the echo ONLY if the test passed. Mission 1\'s dojo should still be there… unless you reset it.',
           expect: 'back at the prompt after saving',
           check: all(
-            { kind: 'fileContains', path: '/home/tux/count.sh', pattern: '-d ~?/dojo' },
+            { kind: 'fileContains', path: '/home/tako/count.sh', pattern: '-d ~?/dojo' },
           ),
         }),
         g({
@@ -197,13 +197,13 @@ const CHAPTER_8: Chapter = {
         text: '/var/log/disk_hog.log deleted and ~/cleanup_status.txt contains cleaned.',
         check: all(
           { kind: 'fileMissing', path: '/var/log/disk_hog.log' },
-          { kind: 'fileContains', path: '/home/tux/cleanup_status.txt', pattern: 'cleaned' },
+          { kind: 'fileContains', path: '/home/tako/cleanup_status.txt', pattern: 'cleaned' },
         ),
         hints: {
           idea: 'The script needs two lines: rm /var/log/disk_hog.log and echo cleaned > ~/cleanup_status.txt. The > writes echo\'s words INTO the file.',
-          tool: 'nano cleanup.sh → rm /var/log/disk_hog.log → echo cleaned > /home/tux/cleanup_status.txt',
+          tool: 'nano cleanup.sh → rm /var/log/disk_hog.log → echo cleaned > /home/tako/cleanup_status.txt',
           example: 'nano cleanup.sh, type those two lines, Ctrl+O Enter Ctrl+X, chmod +x cleanup.sh, ./cleanup.sh',
-          solution: 'nano cleanup.sh (2 lines: rm /var/log/disk_hog.log   then   echo cleaned > /home/tux/cleanup_status.txt), chmod +x cleanup.sh, ./cleanup.sh',
+          solution: 'nano cleanup.sh (2 lines: rm /var/log/disk_hog.log   then   echo cleaned > /home/tako/cleanup_status.txt), chmod +x cleanup.sh, ./cleanup.sh',
         },
       },
     },

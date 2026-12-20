@@ -4,7 +4,9 @@
 // learner a portable save file, so nothing is locked to a vendor.
 // ---------------------------------------------------------------------------
 
-const SAVE_KEY = 'shellfu.save.v1'
+const SAVE_KEY = 'takoshell.save.v1'
+/** pre-rename key (the game was briefly called ShellFu) — migrated on load */
+const LEGACY_SAVE_KEY = 'shellfu.save.v1'
 
 export interface MissionSave {
   status: 'in-progress' | 'done'
@@ -39,7 +41,12 @@ export function defaultSave(): SaveData {
 
 export function loadSave(): SaveData | null {
   try {
-    const raw = localStorage.getItem(SAVE_KEY)
+    let raw = localStorage.getItem(SAVE_KEY)
+    if (!raw) {
+      // first run after the ShellFu → TakoShell rename: adopt the old save
+      raw = localStorage.getItem(LEGACY_SAVE_KEY)
+      if (raw) localStorage.setItem(SAVE_KEY, raw)
+    }
     if (!raw) return null
     const data = JSON.parse(raw)
     if (data?.v !== 1) return null

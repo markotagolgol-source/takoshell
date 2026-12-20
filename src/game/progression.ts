@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// progression.ts — XP levels (Tux growth stages), badges, streak logic.
+// progression.ts — XP levels (Tako growth stages), badges, streak logic.
 // Small, legible, no formulas a learner can't feel.
 // ---------------------------------------------------------------------------
 
@@ -17,7 +17,7 @@ export const LEVELS: LevelDef[] = [
   { n: 4, title: 'Penguin', emoji: '🐧', xp: 450 },
   { n: 5, title: 'Emperor Penguin', emoji: '🐧', xp: 800 },
   { n: 6, title: 'Shell Sage', emoji: '🌟', xp: 1350 },
-  { n: 7, title: 'Tux Incarnate', emoji: '🏆', xp: 2100 },
+  { n: 7, title: 'Tako Incarnate', emoji: '🏆', xp: 2100 },
 ]
 
 export function levelForXp(xp: number): LevelDef {

@@ -285,7 +285,7 @@ const aptCmd = {
     const isRoot = ctx.io.user === 'root'
     switch (sub) {
       case 'update':
-        out(ctx, 'Hit:1 http://repo.shellfu.local shellfu InRelease\n')
+        out(ctx, 'Hit:1 http://repo.takoshell.local takoshell InRelease\n')
         out(ctx, 'Reading package lists... Done\n')
         out(ctx, 'All packages are up to date. The cow is standing by.\n')
         return 0
@@ -324,7 +324,7 @@ const aptCmd = {
         out(ctx, `Reading package lists... Done\nBuilding dependency tree... Done\n`)
         out(ctx, `The following NEW packages will be installed:\n  ${pkg.name}\n`)
         out(ctx, `Need to get ${pkg.size} of archives.\n`)
-        out(ctx, `Get:1 http://repo.shellfu.local shellfu/main ${pkg.name} ${pkg.size}\n`)
+        out(ctx, `Get:1 http://repo.takoshell.local takoshell/main ${pkg.name} ${pkg.size}\n`)
         out(ctx, `Unpacking ${pkg.name} ...\nSetting up ${pkg.name} ...\n`)
         sess.installedPkgs.push(pkg.name)
         out(ctx, `\nDone. Try typing: ${pkg.name === 'cowsay' ? 'cowsay hello' : pkg.name}\n`)
@@ -364,16 +364,16 @@ const aptCmd = {
 // ---- network (simulated) -----------------------------------------------------------
 
 const HOSTS: Record<string, Record<string, string>> = {
-  'shellfu.io': {
+  'takoshell.io': {
     '/': [
-      '# Welcome to shellfu.io',
+      '# Welcome to takoshell.io',
       '',
       'The island gazette — all the news that fits, we print.',
       '* Tip of the day: Tab completes. Use it. Be happy.',
       '* Secret: the academy hides a password at /academy',
     ].join('\n'),
     '/academy': [
-      '# ShellFu Academy',
+      '# TakoShell Academy',
       '',
       'Lesson 1: the password of the day is: honk-honk-42',
       'Lesson 2: there is no lesson 2. There never was.',
@@ -420,7 +420,7 @@ const curlCmd = {
   run: (ctx: CmdCtx): number => {
     const url = ctx.argv[1]
     if (!url) {
-      err(ctx, 'curl: try: curl http://shellfu.io\n')
+      err(ctx, 'curl: try: curl http://takoshell.io\n')
       return 1
     }
     const m = /^https?:\/\/([^/]+)(\/.*)?$/.exec(url)

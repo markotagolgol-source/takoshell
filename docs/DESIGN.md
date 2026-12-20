@@ -1,4 +1,4 @@
-# ShellFu — Design Doc (Milestone 1, awaiting Marko's approval)
+# TakoShell — Design Doc (Milestone 1, awaiting Marko's approval)
 
 **One line:** a free, browser-based Linux adventure where you learn by typing real
 commands in a safe sandbox terminal — guided missions, puzzles, scenarios, and a
@@ -65,7 +65,7 @@ The Sandbox (playground). Later chapters are fogged on the map.
 - **Guided** — follow the quest log, one step at a time, instant checkmarks.
   *Example: Mission 1's "make a directory called dojo" → green check the moment
   the directory exists (any correct path counts — `mkdir dojo`, `mkdir ./dojo`,
-  `mkdir /home/tux/dojo` all pass; checks read sandbox state, not strings).*
+  `mkdir /home/tako/dojo` all pass; checks read sandbox state, not strings).*
 - **Puzzle** — a goal, no steps. *Example: " somewhere on this island hides a file
   containing today's password; find it and print its contents." Hints ladder applies.*
 - **Scenario** — a story with a broken machine. *Example: "the island's lighthouse
@@ -78,8 +78,8 @@ Mix shifts guided-heavy early → puzzle/scenario-heavy later.
 
 ## 5 · Fun mechanics (all in v1, not bolted on later)
 
-- **XP + Tux growth stages**: 🥚 Egg → 🐣 Hatchling → 🐤 Fledgling → 🐧 Penguin →
-  🐧 Emperor → 🌟 Shell Sage → 🏆 Tux Incarnate (level-up celebration included).
+- **XP + Tako growth stages**: 🥚 Egg → 🐣 Hatchling → 🐤 Fledgling → 🐧 Penguin →
+  🐧 Emperor → 🌟 Shell Sage → 🏆 Tako Incarnate (level-up celebration included).
 - **Daily streak flame 🔥** — come back tomorrow, keep the fire.
 - **Badges** (6 at slice: First Contact, Ask the Sensei, Tab Slasher, Man Page Monk,
   Untouchable = flawless run, On Fire = 3-day streak) + badge shelf on the map.
@@ -100,7 +100,7 @@ Mix shifts guided-heavy early → puzzle/scenario-heavy later.
   commands (`ls -la`, `cat`, `grep -inr`, `chmod 755`, `man`, …) with **honest
   bash-style error messages**. Scripts written in-mission run for real in the VM.
 - A real permission model (user/group/other, rwx, root bypass via `sudo`) —
-  `/root` is genuinely off-limits for tux, and that's a lesson, not a fake wall.
+  `/root` is genuinely off-limits for tako, and that's a lesson, not a fake wall.
 - **Safety by construction:** the VM is plain data in your tab. Nothing a learner
   types can touch the host, the network, or anyone else. `rm -rf /` is defanged
   with a friendly message; reset is one click and instant.
@@ -134,6 +134,6 @@ learning experience. The app runs offline after first load.
 - [ ] **M4 — chapters 2–8**, chapter by chapter, you play each
 
 **Open questions for you (answer in one line each):**
-1. Name "ShellFu" — keep, or rename? (tagline: "Learn Linux by doing it")
+1. Name "TakoShell" — keep, or rename? (tagline: "Learn Linux by doing it")
 2. Arc order OK? (e.g. swap Editors Guild before Text-Fu if you prefer)
 3. Tone: currently playful-with-a-sensei-penguin. More game-y? More serious?

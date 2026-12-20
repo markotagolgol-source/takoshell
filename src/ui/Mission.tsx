@@ -83,11 +83,11 @@ export function MissionScreen({
       sess = new ShellSession(baseFs())
     }
     if (mission.seed) {
-      const home = sess.fs.tryGet('/home/tux')
+      const home = sess.fs.tryGet('/home/tako')
       // restored (older) snapshots re-apply the seed in repair mode: existing
       // files stay, but dirs blocked by 0-byte files get rebuilt
       if (home) {
-        sess.fs.applySpec(home, mission.seed as Record<string, never>, 'tux', {
+        sess.fs.applySpec(home, mission.seed as Record<string, never>, 'tako', {
           replaceFilesWithDirs: restored,
         })
       }
@@ -96,7 +96,7 @@ export function MissionScreen({
       for (const p of mission.procSeed) {
         sess.systemProcs.push({
           pid: p.pid,
-          user: p.user ?? 'tux',
+          user: p.user ?? 'tako',
           cmd: p.cmd,
           cpu: p.cpu ?? 1,
           mem: p.mem ?? 10,
@@ -107,7 +107,7 @@ export function MissionScreen({
     if (mission.absoluteSeed) {
       for (const [abs, content] of Object.entries(mission.absoluteSeed)) {
         if (restored && sess.fs.tryGet(abs)) continue // already in the snapshot
-        const owner = abs.startsWith('/etc') || abs.startsWith('/var') || abs.startsWith('/root') ? 'root' : 'tux'
+        const owner = abs.startsWith('/etc') || abs.startsWith('/var') || abs.startsWith('/root') ? 'root' : 'tako'
         sess.fs.createFileDeep(abs, content, owner)
       }
     }
@@ -356,7 +356,7 @@ export function MissionScreen({
               onReady={(api) => (termApiRef.current = api)}
             />
           ) : (
-            <div className="terminal-boot dim">waking the penguin…</div>
+            <div className="terminal-boot dim">waking the octopus…</div>
           )}
         </section>
       </div>

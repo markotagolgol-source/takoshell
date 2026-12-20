@@ -1,9 +1,9 @@
 {
-  "name": "shellfu",
+  "name": "takoshell",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "ShellFu - learn Linux by doing it, in a game-like browser sandbox",
+  "description": "TakoShell - learn Linux by doing it, in a game-like browser sandbox",
   "license": "MIT",
   "scripts": {
     "dev": "vite",

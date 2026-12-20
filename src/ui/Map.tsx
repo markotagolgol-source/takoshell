@@ -32,10 +32,10 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
       <header className="topbar">
         <div className="topbar-brand">
           <PenguinLogo size={30} />
-          <span className="brand-mini pixel">SHELLFU</span>
+          <span className="brand-mini pixel">TAKOSHELL</span>
         </div>
         <div className="topbar-stats">
-          <div className="level-chip" title="Your Tux growth stage">
+          <div className="level-chip" title="Your Tako growth stage">
             <span className="level-emoji">{level.emoji}</span>
             <span className="level-title">{level.title}</span>
             <span className="level-xp">{save.xp} XP</span>

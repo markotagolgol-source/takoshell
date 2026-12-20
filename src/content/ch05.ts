@@ -32,7 +32,7 @@ const CHAPTER_5: Chapter = {
           cmd: 'id',
           teach:
             'id shows your numeric identity: uid (user id), gid (group id), and every group you belong to. Notice sudo in the list — that membership is what lets you use sudo at all.',
-          expect: 'uid=1000(tux) gid=1000(tux) groups=1000(tux),27(sudo)',
+          expect: 'uid=1000(tako) gid=1000(tako) groups=1000(tako),27(sudo)',
           check: { kind: 'cmdRan', pattern: '^id\\s*$' },
         }),
         g({
@@ -40,8 +40,8 @@ const CHAPTER_5: Chapter = {
           text: 'List your group names only. Type:',
           cmd: 'groups',
           teach:
-            'Groups are teams: membership decides what you may touch. tux is in the sudo team (administrators) — on a bad day, being in the WRONG team is why a file "randomly" refuses to open.',
-          expect: 'tux sudo',
+            'Groups are teams: membership decides what you may touch. tako is in the sudo team (administrators) — on a bad day, being in the WRONG team is why a file "randomly" refuses to open.',
+          expect: 'tako sudo',
           check: { kind: 'cmdRan', pattern: '^groups\\s*$' },
         }),
         g({
@@ -50,7 +50,7 @@ const CHAPTER_5: Chapter = {
           cmd: 'ls -l ~',
           teach:
             'The first column is the permission sign, e.g. -rw-r--r-- : position 1 is the type (- file, d directory), then three trios: owner (rw-), group (r--), everyone else (r--). Read = r, write = w, execute/run = x.',
-          expect: 'a line like: -rw-r--r-- 1 tux tux 220 <date> scroll.txt',
+          expect: 'a line like: -rw-r--r-- 1 tako tako 220 <date> scroll.txt',
           note: 'So scroll.txt: you may read+write; your group may read; everyone else may read. Nobody may execute it.',
           check: all(
             { kind: 'cmdRan', pattern: '^ls\\s+-l\\s+.*$' },
@@ -90,7 +90,7 @@ const CHAPTER_5: Chapter = {
           expect: '(silence — ls -l secret.txt now shows -rw-------)',
           check: all(
             { kind: 'cmdRan', pattern: '^chmod\\s+600\\s+secret\\.txt\\s*$' },
-            { kind: 'fileModeIs', path: '/home/tux/secret.txt', mode: '600' },
+            { kind: 'fileModeIs', path: '/home/tako/secret.txt', mode: '600' },
           ),
         }),
         g({
@@ -115,7 +115,7 @@ const CHAPTER_5: Chapter = {
           expect: '(silence — ls -l greet.sh now shows -rwxr-xr-x)',
           check: all(
             { kind: 'cmdRan', pattern: '^chmod\\s+\\+x\\s+greet\\.sh\\s*$' },
-            { kind: 'fileModeIs', path: '/home/tux/greet.sh', mode: '755' },
+            { kind: 'fileModeIs', path: '/home/tako/greet.sh', mode: '755' },
           ),
         }),
         g({
@@ -141,23 +141,23 @@ const CHAPTER_5: Chapter = {
       xp: 110,
       story: [
         'The island website is down. The intern says: "I edited /var/www/site/index.html but it refused to save!"',
-        'Of course it did — that file belongs to www-data, the web server user. tux cannot write there.',
+        'Of course it did — that file belongs to www-data, the web server user. tako cannot write there.',
       ],
       briefing: [
-        'YOUR GOAL: the file /var/www/site/index.html must be owned by tux AND contain the line OPEN (in caps) — the signal that the site is back.',
+        'YOUR GOAL: the file /var/www/site/index.html must be owned by tako AND contain the line OPEN (in caps) — the signal that the site is back.',
         'Two moves: take ownership with sudo chown, then edit with nano (any edit works — add the word OPEN).',
       ],
       goal: {
-        text: '/var/www/site/index.html owned by tux and containing OPEN.',
+        text: '/var/www/site/index.html owned by tako and containing OPEN.',
         check: all(
-          { kind: 'fileOwnerIs', path: '/var/www/site/index.html', owner: 'tux' },
+          { kind: 'fileOwnerIs', path: '/var/www/site/index.html', owner: 'tako' },
           { kind: 'fileContains', path: '/var/www/site/index.html', pattern: 'OPEN' },
         ),
         hints: {
           idea: 'First look with ls -l /var/www/site — read the owner column. Then think: who is allowed to change OWNERSHIP? The superuser.',
-          tool: 'sudo chown tux /var/www/site/index.html   then edit with nano',
-          example: 'sudo chown tux /var/www/site/index.html  →  nano /var/www/site/index.html  →  add OPEN, save',
-          solution: 'sudo chown tux /var/www/site/index.html  then  nano /var/www/site/index.html (add OPEN, Ctrl+O Enter, Ctrl+X)',
+          tool: 'sudo chown tako /var/www/site/index.html   then edit with nano',
+          example: 'sudo chown tako /var/www/site/index.html  →  nano /var/www/site/index.html  →  add OPEN, save',
+          solution: 'sudo chown tako /var/www/site/index.html  then  nano /var/www/site/index.html (add OPEN, Ctrl+O Enter, Ctrl+X)',
         },
       },
     },
@@ -174,7 +174,7 @@ const CHAPTER_5: Chapter = {
       ],
       absoluteSeed: {
         '/root/secret_note.txt':
-          'Reminder for root only:\nthe penguin banquet is on Friday. Bring fish. Do NOT tell tux.\n',
+          'Reminder for root only:\nthe penguin banquet is on Friday. Bring fish. Do NOT tell tako.\n',
       },
       steps: [
         g({
@@ -196,7 +196,7 @@ const CHAPTER_5: Chapter = {
           teach:
             'sudo runs the command AS ROOT, who may read anything. First sudo use shows the famous lecture: respect privacy, think before you type. This is exactly how admins read protected files on real systems.',
           expect: 'the secret note about the penguin banquet',
-          note: 'sudo asks nothing because this island\'s tux is already in the sudo group (see id).',
+          note: 'sudo asks nothing because this island\'s tako is already in the sudo group (see id).',
           check: all(
             { kind: 'cmdRan', pattern: '^sudo\\s+cat\\s+/root/secret_note\\.txt\\s*$' },
             { kind: 'outputMatches', pattern: 'penguin banquet' },

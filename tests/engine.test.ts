@@ -15,8 +15,8 @@ import { expandGlob } from '../src/engine/glob'
 function makeSess(seed?: Record<string, unknown>): ShellSession {
   const sess = new ShellSession(baseFs())
   if (seed) {
-    const home = sess.fs.tryGet('/home/tux')!
-    sess.fs.applySpec(home, seed as never, 'tux')
+    const home = sess.fs.tryGet('/home/tako')!
+    sess.fs.applySpec(home, seed as never, 'tako')
   }
   return sess
 }
@@ -54,19 +54,19 @@ describe('parser', () => {
 describe('filesystem', () => {
   it('normalizes tricky paths', () => {
     const fs = baseFs()
-    expect(fs.resolve('/home/tux', './Pictures/../Documents')).toBe('/home/tux/Documents')
-    expect(fs.resolve('/home/tux', '../../etc')).toBe('/etc')
-    expect(fs.resolve('/', 'home/tux')).toBe('/home/tux')
+    expect(fs.resolve('/home/tako', './Pictures/../Documents')).toBe('/home/tako/Documents')
+    expect(fs.resolve('/home/tako', '../../etc')).toBe('/etc')
+    expect(fs.resolve('/', 'home/tako')).toBe('/home/tako')
   })
 
   it('enforces permissions like the real thing', () => {
     const fs = baseFs()
-    // traversal into /root is blocked for tux (x bit), allowed for root
-    expect(() => fs.get('/root/anything', 'tux')).toThrow(FsError)
+    // traversal into /root is blocked for tako (x bit), allowed for root
+    expect(() => fs.get('/root/anything', 'tako')).toThrow(FsError)
     expect(() => fs.get('/root', 'root')).not.toThrow()
     const root = fs.get('/root', 'root')
-    expect(permOf(root, 'tux').x).toBe(false)
-    expect(permOf(root, 'tux').r).toBe(false)
+    expect(permOf(root, 'tako').x).toBe(false)
+    expect(permOf(root, 'tako').r).toBe(false)
     expect(permOf(root, 'root').r).toBe(true)
   })
 
@@ -75,18 +75,18 @@ describe('filesystem', () => {
     const json = fs.serialize()
     const fs2 = Fs.hydrate(json)
     expect(fs2.serialize()).toBe(json)
-    expect(fs2.tryGet('/etc/passwd')?.content).toMatch(/tux:x:1000/)
+    expect(fs2.tryGet('/etc/passwd')?.content).toMatch(/tako:x:1000/)
   })
 
   it('moves and copies trees', () => {
     const sess = makeSess()
-    sess.fs.mkdir('/home/tux/a/b', { recursive: true })
-    sess.fs.createFile('/home/tux/a/b/f.txt', 'data')
-    sess.fs.copy('/home/tux/a', '/home/tux/copy', { recursive: true })
-    expect(sess.fs.tryGet('/home/tux/copy/b/f.txt')?.content).toBe('data')
-    sess.fs.move('/home/tux/a', '/home/tux/renamed')
-    expect(sess.fs.tryGet('/home/tux/a')).toBeNull()
-    expect(sess.fs.tryGet('/home/tux/renamed/b/f.txt')).not.toBeNull()
+    sess.fs.mkdir('/home/tako/a/b', { recursive: true })
+    sess.fs.createFile('/home/tako/a/b/f.txt', 'data')
+    sess.fs.copy('/home/tako/a', '/home/tako/copy', { recursive: true })
+    expect(sess.fs.tryGet('/home/tako/copy/b/f.txt')?.content).toBe('data')
+    sess.fs.move('/home/tako/a', '/home/tako/renamed')
+    expect(sess.fs.tryGet('/home/tako/a')).toBeNull()
+    expect(sess.fs.tryGet('/home/tako/renamed/b/f.txt')).not.toBeNull()
   })
 })
 
@@ -96,7 +96,7 @@ describe('core commands', () => {
     await run(sess, 'cd /var/log')
     expect(await run(sess, 'pwd')).toBe('/var/log\n')
     await run(sess, 'cd')
-    expect(sess.cwd).toBe('/home/tux')
+    expect(sess.cwd).toBe('/home/tako')
     await run(sess, 'cd -')
     expect(sess.cwd).toBe('/var/log')
   })
@@ -104,18 +104,18 @@ describe('core commands', () => {
   it('mkdir and errors match bash style', async () => {
     const sess = makeSess()
     const err: string[] = []
-    const rc = await sess.runLine('mkdir /home/tux/dojo', { err: (s) => err.push(s) })
+    const rc = await sess.runLine('mkdir /home/tako/dojo', { err: (s) => err.push(s) })
     expect(rc).toBe(0)
-    const rc2 = await sess.runLine('mkdir /home/tux/dojo', { err: (s) => err.push(s) })
+    const rc2 = await sess.runLine('mkdir /home/tako/dojo', { err: (s) => err.push(s) })
     expect(rc2).toBe(1)
     expect(err.join('')).toMatch(/File exists/)
-    await sess.runLine('mkdir -p /home/tux/deep/nest')
-    expect(sess.fs.exists('/home/tux/deep/nest')).toBe(true)
+    await sess.runLine('mkdir -p /home/tako/deep/nest')
+    expect(sess.fs.exists('/home/tako/deep/nest')).toBe(true)
   })
 
   it('ls -l prints long format', async () => {
     const sess = makeSess({ 'notes.txt': 'hello' })
-    const outp = await run(sess, 'ls -l /home/tux')
+    const outp = await run(sess, 'ls -l /home/tako')
     expect(outp).toMatch(/-rw-r--r--/)
     expect(outp).toMatch(/notes\.txt/)
     expect(outp).toMatch(/total /)
@@ -164,16 +164,16 @@ describe('pipes and redirection', () => {
 
   it('redirects write and append', async () => {
     const sess = makeSess()
-    await sess.runLine('echo line1 > /home/tux/out.txt')
-    expect(sess.fs.tryGet('/home/tux/out.txt')?.content).toBe('line1\n')
-    await sess.runLine('echo line2 >> /home/tux/out.txt')
-    expect(sess.fs.tryGet('/home/tux/out.txt')?.content).toBe('line1\nline2\n')
+    await sess.runLine('echo line1 > /home/tako/out.txt')
+    expect(sess.fs.tryGet('/home/tako/out.txt')?.content).toBe('line1\n')
+    await sess.runLine('echo line2 >> /home/tako/out.txt')
+    expect(sess.fs.tryGet('/home/tako/out.txt')?.content).toBe('line1\nline2\n')
     await sess.runLine('echo noise 2> /dev/null')
   })
 
   it('stdin redirect feeds commands', async () => {
     const sess = makeSess(seed)
-    expect(await run(sess, 'wc -l < /home/tux/app.log')).toBe('5\n')
+    expect(await run(sess, 'wc -l < /home/tako/app.log')).toBe('5\n')
   })
 
   it('sort | uniq -c tally works like the classic', async () => {
@@ -187,7 +187,7 @@ describe('pipes and redirection', () => {
   it('cut slices passwd fields like on a real server', async () => {
     const sess = makeSess()
     const outp = await run(sess, 'cut -d: -f1 /etc/passwd')
-    expect(outp.split('\n')).toContain('tux')
+    expect(outp.split('\n')).toContain('tako')
     expect(outp.split('\n')).toContain('www-data')
   })
 })
@@ -196,7 +196,7 @@ describe('scripting', () => {
   it('runs if/for scripts with variables and ${1:-default}', async () => {
     const sess = makeSess()
     sess.fs.createFile(
-      '/home/tux/greet.sh',
+      '/home/tako/greet.sh',
       [
         '#!/bin/bash',
         'NAME=${1:-stranger}',
@@ -212,9 +212,9 @@ describe('scripting', () => {
         'done',
       ].join('\n'),
     )
-    expect(await run(sess, 'bash /home/tux/greet.sh')).toContain('hello stranger')
-    expect(await run(sess, 'bash /home/tux/greet.sh tux')).toContain('hello tux')
-    const loopOut = await run(sess, 'bash /home/tux/greet.sh tux')
+    expect(await run(sess, 'bash /home/tako/greet.sh')).toContain('hello stranger')
+    expect(await run(sess, 'bash /home/tako/greet.sh tako')).toContain('hello tako')
+    const loopOut = await run(sess, 'bash /home/tako/greet.sh tako')
     expect(loopOut).toContain('fruit: apple')
     expect(loopOut).toContain('fruit: pear')
   })
@@ -222,7 +222,7 @@ describe('scripting', () => {
   it('counts with while loops and $(( )) arithmetic', async () => {
     const sess = makeSess()
     sess.fs.createFile(
-      '/home/tux/count.sh',
+      '/home/tako/count.sh',
       [
         'COUNT=0',
         'TOTAL=3',
@@ -234,7 +234,7 @@ describe('scripting', () => {
         'echo done counting',
       ].join('\n'),
     )
-    const outp = await run(sess, 'bash /home/tux/count.sh')
+    const outp = await run(sess, 'bash /home/tako/count.sh')
     expect(outp).toContain('tick 0')
     expect(outp).toContain('tick 2')
     expect(outp).not.toContain('tick 3')
@@ -243,13 +243,13 @@ describe('scripting', () => {
 
   it('requires +x for direct execution and honors shebang', async () => {
     const sess = makeSess()
-    sess.fs.createFile('/home/tux/tool.sh', '#!/bin/bash\necho ran-tool\n', { mode: 0o644 })
+    sess.fs.createFile('/home/tako/tool.sh', '#!/bin/bash\necho ran-tool\n', { mode: 0o644 })
     const err: string[] = []
-    const rc = await sess.runLine('/home/tux/tool.sh', { err: (s) => err.push(s) })
+    const rc = await sess.runLine('/home/tako/tool.sh', { err: (s) => err.push(s) })
     expect(rc).toBe(126)
     expect(err.join('')).toMatch(/Permission denied/)
-    await sess.runLine('chmod +x /home/tux/tool.sh')
-    expect(await run(sess, '/home/tux/tool.sh')).toBe('ran-tool\n')
+    await sess.runLine('chmod +x /home/tako/tool.sh')
+    expect(await run(sess, '/home/tako/tool.sh')).toBe('ran-tool\n')
   })
 
   it('exit codes and $? work', async () => {
@@ -266,10 +266,10 @@ describe('scripting', () => {
   it('while loops with command substitution terminate', async () => {
     const sess = makeSess()
     sess.fs.createFile(
-      '/home/tux/watch.sh',
-      ['echo 0 > /home/tux/state', 'while [ "$(cat /home/tux/state)" = "0" ]', 'do', '  echo "waiting…"', '  echo 1 > /home/tux/state', 'done', 'echo finished'].join('\n'),
+      '/home/tako/watch.sh',
+      ['echo 0 > /home/tako/state', 'while [ "$(cat /home/tako/state)" = "0" ]', 'do', '  echo "waiting…"', '  echo 1 > /home/tako/state', 'done', 'echo finished'].join('\n'),
     )
-    const outp = await run(sess, 'bash /home/tux/watch.sh')
+    const outp = await run(sess, 'bash /home/tako/watch.sh')
     expect(outp).toContain('waiting…')
     expect(outp).toContain('finished')
   })
@@ -278,9 +278,9 @@ describe('scripting', () => {
 describe('globs', () => {
   it('expands * without crossing / or matching dotfiles', () => {
     const sess = makeSess({ a: '1', b: '2', '.secret': 'x', sub: { c: '3' } as never })
-    const matches = expandGlob(sess.fs, '/home/tux', '*.txt', 'tux')
+    const matches = expandGlob(sess.fs, '/home/tako', '*.txt', 'tako')
     expect(matches).toEqual(['*.txt']) // no match → literal, bash style
-    const all = expandGlob(sess.fs, '/home/tux', '*', 'tux')
+    const all = expandGlob(sess.fs, '/home/tako', '*', 'tako')
     expect(all).toContain('a')
     expect(all).toContain('b')
     expect(all).not.toContain('.secret')
@@ -291,22 +291,22 @@ describe('globs', () => {
 describe('the sandbox is sacred', () => {
   it('nothing escapes: serialize→hydrate round trip stays self-contained', async () => {
     const sess = makeSess()
-    await sess.runLine('mkdir -p /home/tux/mess && touch /home/tux/mess/x')
+    await sess.runLine('mkdir -p /home/tako/mess && touch /home/tako/mess/x')
     const restored = ShellSession.restoreState(sess.serializeState())
-    expect(restored.fs.exists('/home/tux/mess/x')).toBe(true)
+    expect(restored.fs.exists('/home/tako/mess/x')).toBe(true)
     // and mutating the restored copy never touches the original
-    await run(restored, 'rm -r /home/tux/mess')
-    expect(sess.fs.exists('/home/tux/mess')).toBe(true)
+    await run(restored, 'rm -r /home/tako/mess')
+    expect(sess.fs.exists('/home/tako/mess')).toBe(true)
   })
 })
 
 describe('permissions', () => {
   it('chmod + numeric modes behave', async () => {
     const sess = makeSess({ 'notes.txt': 'hello' })
-    await sess.runLine('chmod 600 /home/tux/notes.txt')
-    expect(modeString(sess.fs.get('/home/tux/notes.txt')!)).toBe('-rw-------')
-    await sess.runLine('chmod 755 /home/tux/notes.txt')
-    expect(modeString(sess.fs.get('/home/tux/notes.txt')!)).toBe('-rwxr-xr-x')
+    await sess.runLine('chmod 600 /home/tako/notes.txt')
+    expect(modeString(sess.fs.get('/home/tako/notes.txt')!)).toBe('-rw-------')
+    await sess.runLine('chmod 755 /home/tako/notes.txt')
+    expect(modeString(sess.fs.get('/home/tako/notes.txt')!)).toBe('-rwxr-xr-x')
   })
 })
 
@@ -328,14 +328,14 @@ describe('chapters 2-8 commands', () => {
   it('sed substitutes, previews, and edits in place', async () => {
     const sess = makeSess({ cfg: 'port=8080\n' })
     expect(await run(sess, "sed 's/8080/9090/' cfg")).toBe('port=9090\n')
-    expect(sess.fs.tryGet('/home/tux/cfg')?.content).toBe('port=8080\n')
+    expect(sess.fs.tryGet('/home/tako/cfg')?.content).toBe('port=8080\n')
     await sess.runLine("sed -i 's/8080/9090/g' cfg")
-    expect(sess.fs.tryGet('/home/tux/cfg')?.content).toBe('port=9090\n')
+    expect(sess.fs.tryGet('/home/tako/cfg')?.content).toBe('port=9090\n')
   })
 
   it('ps lists seeded processes and kill stops them (root needs sudo)', async () => {
     const sess = makeSess()
-    sess.systemProcs.push({ pid: 666, user: 'tux', cmd: 'yes (runaway)', cpu: 99, mem: 2, state: 'running' })
+    sess.systemProcs.push({ pid: 666, user: 'tako', cmd: 'yes (runaway)', cpu: 99, mem: 2, state: 'running' })
     const outp = await run(sess, 'ps aux')
     expect(outp).toContain('666')
     expect(outp).toContain('runaway')
@@ -364,50 +364,50 @@ describe('chapters 2-8 commands', () => {
 
   it('the simulated web answers curl/ping/wget', async () => {
     const sess = makeSess()
-    expect(await run(sess, 'curl http://shellfu.io')).toMatch(/Welcome to shellfu\.io/)
-    expect(await run(sess, 'curl http://shellfu.io/academy')).toMatch(/honk-honk-42/)
+    expect(await run(sess, 'curl http://takoshell.io')).toMatch(/Welcome to takoshell\.io/)
+    expect(await run(sess, 'curl http://takoshell.io/academy')).toMatch(/honk-honk-42/)
     const errs: string[] = []
-    const rc404 = await sess.runLine('curl http://shellfu.io/nope', { err: (s) => errs.push(s) })
+    const rc404 = await sess.runLine('curl http://takoshell.io/nope', { err: (s) => errs.push(s) })
     expect(rc404).toBe(22)
-    await sess.runLine('wget http://shellfu.io')
-    expect(sess.fs.tryGet('/home/tux/index.html')?.content).toMatch(/gazette/)
+    await sess.runLine('wget http://takoshell.io')
+    expect(sess.fs.tryGet('/home/tako/index.html')?.content).toMatch(/gazette/)
   })
 })
 
 describe('seed specs (Lost & Found regression)', () => {
   it('an empty object in a spec is an empty DIRECTORY, not a file', () => {
-    const fs = Fs.fromSpec({ home: { tux: { Documents: {}, Downloads: {} } } })
-    expect(fs.get('/home/tux/Documents').kind).toBe('dir')
-    expect(fs.get('/home/tux/Downloads').kind).toBe('dir')
+    const fs = Fs.fromSpec({ home: { tako: { Documents: {}, Downloads: {} } } })
+    expect(fs.get('/home/tako/Documents').kind).toBe('dir')
+    expect(fs.get('/home/tako/Downloads').kind).toBe('dir')
   })
 
   it('dir seeds merge into existing dirs and are idempotent', () => {
-    const fs = Fs.fromSpec({ home: { tux: { Documents: {} } } })
-    const home = fs.get('/home/tux')
-    fs.applySpec(home, { Documents: { 'notes.txt': 'hello', archive: { 'code.txt': '8231' } } }, 'tux')
-    fs.applySpec(home, { Documents: { 'notes.txt': 'hello', archive: { 'code.txt': '8231' } } }, 'tux')
-    expect(fs.get('/home/tux/Documents/notes.txt').content).toBe('hello')
-    expect(fs.get('/home/tux/Documents/archive/code.txt').content).toBe('8231')
+    const fs = Fs.fromSpec({ home: { tako: { Documents: {} } } })
+    const home = fs.get('/home/tako')
+    fs.applySpec(home, { Documents: { 'notes.txt': 'hello', archive: { 'code.txt': '8231' } } }, 'tako')
+    fs.applySpec(home, { Documents: { 'notes.txt': 'hello', archive: { 'code.txt': '8231' } } }, 'tako')
+    expect(fs.get('/home/tako/Documents/notes.txt').content).toBe('hello')
+    expect(fs.get('/home/tako/Documents/archive/code.txt').content).toBe('8231')
     // no duplicates from re-application
-    expect(fs.get('/home/tux/Documents').children.filter((c) => c.name === 'archive').length).toBe(1)
-    expect(fs.get('/home/tux/Documents').children.filter((c) => c.name === 'notes.txt').length).toBe(1)
+    expect(fs.get('/home/tako/Documents').children.filter((c) => c.name === 'archive').length).toBe(1)
+    expect(fs.get('/home/tako/Documents').children.filter((c) => c.name === 'notes.txt').length).toBe(1)
   })
 
   it('replaceFilesWithDirs heals a 0-byte file blocking a dir seed', () => {
-    const fs = Fs.fromSpec({ home: { tux: { Documents: {} } } })
+    const fs = Fs.fromSpec({ home: { tako: { Documents: {} } } })
     // simulate the old bug: Documents exists as an empty FILE
-    fs.get('/home/tux').children = fs.get('/home/tux').children.filter((c) => c.name !== 'Documents')
-    fs.get('/home/tux').children.push({
-      name: 'Documents', kind: 'file', mode: 0o644, uid: 'tux', gid: 'tux', mtime: 0, content: '', children: [],
+    fs.get('/home/tako').children = fs.get('/home/tako').children.filter((c) => c.name !== 'Documents')
+    fs.get('/home/tako').children.push({
+      name: 'Documents', kind: 'file', mode: 0o644, uid: 'tako', gid: 'tako', mtime: 0, content: '', children: [],
     })
-    const home = fs.get('/home/tux')
+    const home = fs.get('/home/tako')
     // without the flag: blocked
-    fs.applySpec(home, { Documents: { 'door.txt': 'DOOR-CODE' } }, 'tux')
-    expect(fs.tryGet('/home/tux/Documents')!.kind).toBe('file')
+    fs.applySpec(home, { Documents: { 'door.txt': 'DOOR-CODE' } }, 'tako')
+    expect(fs.tryGet('/home/tako/Documents')!.kind).toBe('file')
     // with the flag: healed
-    fs.applySpec(home, { Documents: { 'door.txt': 'DOOR-CODE' } }, 'tux', { replaceFilesWithDirs: true })
-    expect(fs.get('/home/tux/Documents').kind).toBe('dir')
-    expect(fs.get('/home/tux/Documents/door.txt').content).toBe('DOOR-CODE')
+    fs.applySpec(home, { Documents: { 'door.txt': 'DOOR-CODE' } }, 'tako', { replaceFilesWithDirs: true })
+    expect(fs.get('/home/tako/Documents').kind).toBe('dir')
+    expect(fs.get('/home/tako/Documents/door.txt').content).toBe('DOOR-CODE')
   })
 })
 

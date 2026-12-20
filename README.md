@@ -1,8 +1,9 @@
-# ShellFu 🐧
+# TakoShell 🐙
 
 **Learn Linux by doing it** — a free, hands-on, game-like Linux adventure that
-runs entirely in your browser. Type real commands in a safe sandboxed terminal,
-beat missions, earn XP, keep a streak. No account, no install, no paywall.
+runs entirely in your browser. You are **Tako**, a curious octopus washed
+ashore on Shell Island: type real commands in a safe sandboxed terminal, beat
+missions, earn XP, keep a streak. No account, no install, no paywall.
 
 > Status: **full arc shipped** — all 8 chapters (35 missions) playable:
 > First Contact → File-Fu → Text-Fu → Editors Guild (nano & vim) →
@@ -60,7 +61,7 @@ mission ids. Content authoring rules live at the top of `src/content/types.ts`.
 ## How your progress is stored
 
 Everything (XP, streak, badges, mission progress, and a snapshot of your sandbox)
-lives in your browser's localStorage under `shellfu.save.v1`. Settings ⚙️ → export
+lives in your browser's localStorage under `takoshell.save.v1`. Settings ⚙️ → export
 it as text, import it on another machine. Clearing browser data clears the save
 (export first if you care).
 

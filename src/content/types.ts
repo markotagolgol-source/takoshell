@@ -2,7 +2,7 @@
 // content/types.ts — the CONTENT FORMAT. Pure data: no engine imports.
 // A future subject (Python, Git, ...) ships as another content pack in this
 // same shape; the engine never hardcodes mission ids. This is the seam that
-// keeps ShellFu from becoming a single-subject app by accident.
+// keeps TakoShell from becoming a single-subject app by accident.
 //
 // Authoring laws (enforced by review, not by types):
 //   * TEACH FIRST: guided steps show the command and explain its purpose BEFORE
@@ -19,7 +19,7 @@ export type MissionType = 'guided' | 'puzzle' | 'scenario' | 'playground'
 /**
  * A win condition. Checks are evaluated against live sandbox state after
  * every command — never string-matched against "the right command", so
- * alternate correct paths (`cd ~/dojo` vs `cd /home/tux/dojo`) both pass.
+ * alternate correct paths (`cd ~/dojo` vs `cd /home/tako/dojo`) both pass.
  * Patterns are plain strings interpreted as RegExp (keeps content JSON-safe).
  */
 export type Check =
@@ -95,7 +95,7 @@ export interface Mission {
   seed?: Record<string, unknown>
   /** extra fake processes for ps/top scenarios (chapter 6) */
   procSeed?: { pid: number; user?: string; cmd: string; cpu?: number; mem?: number }[]
-  /** files OUTSIDE /home/tux (scenarios): absolute path -> file content */
+  /** files OUTSIDE /home/tako (scenarios): absolute path -> file content */
   absoluteSeed?: Record<string, string>
   /** guided missions use steps; puzzle/scenario use goal */
   steps?: Step[]

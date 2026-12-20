@@ -68,7 +68,7 @@ const CHAPTER_1: Chapter = {
           cmd: 'whoami',
           teach:
             'whoami prints the username you are logged in as. On real servers you run it constantly — half of all "why can\'t I do X?" moments happen because you are not the user you think you are.',
-          expect: 'tux',
+          expect: 'tako',
           note: 'One word, all lowercase — commands always are.',
           check: { kind: 'cmdRan', pattern: '^whoami\\s*$' },
         }),
@@ -78,8 +78,8 @@ const CHAPTER_1: Chapter = {
           cmd: 'pwd',
           teach:
             'pwd prints your working directory — the folder you are currently "standing in". It is the first thing you run on any unfamiliar machine, because every command you type happens HERE.',
-          expect: '/home/tux',
-          note: 'pwd = print working directory. /home/tux is your home folder.',
+          expect: '/home/tako',
+          note: 'pwd = print working directory. /home/tako is your home folder.',
           check: { kind: 'cmdRan', pattern: '^pwd\\s*$' },
         }),
         g({
@@ -124,7 +124,7 @@ const CHAPTER_1: Chapter = {
           expect: '(no output — silence means success in Linux; confirm with ls)',
           check: all(
             { kind: 'cmdRan', pattern: '^mkdir\\b' },
-            { kind: 'fileExists', path: '/home/tux/dojo', fileKind: 'dir' },
+            { kind: 'fileExists', path: '/home/tako/dojo', fileKind: 'dir' },
           ),
         }),
         g({
@@ -133,8 +133,8 @@ const CHAPTER_1: Chapter = {
           cmd: 'cd dojo',
           teach:
             'cd changes directory — it moves YOU. The prompt changes from ~ to ~/dojo so you always know where you stand. (cd alone or cd ~ always takes you home; cd .. goes up one level.)',
-          expect: 'the prompt changes to tux@shellfu:~/dojo$ — run pwd to prove it',
-          check: { kind: 'cwdIs', path: '/home/tux/dojo' },
+          expect: 'the prompt changes to tako@takoshell:~/dojo$ — run pwd to prove it',
+          check: { kind: 'cwdIs', path: '/home/tako/dojo' },
         }),
       ],
     },
@@ -156,7 +156,7 @@ const CHAPTER_1: Chapter = {
           cmd: 'whoami  (type: who, then Tab, then Enter)',
           teach:
             'Tab completion is the single biggest speed trick in Linux. Type the start of a command or filename, press Tab, and the shell completes it. Press Tab twice to see all options.',
-          expect: 'tux',
+          expect: 'tako',
           note: 'If Tab does nothing, you typed a prefix it cannot uniquely complete — press Tab twice for suggestions.',
           check: { kind: 'cmdRan', pattern: '^whoami\\s*$' },
         }),

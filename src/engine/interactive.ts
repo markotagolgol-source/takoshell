@@ -84,7 +84,7 @@ export class InteractiveShell {
     const lines = [
       '',
       '\x1b[1;36m  ┌─────────────────────────────────────────────┐',
-      '  │   SHELLFU OS 1.0 · penguin-power terminal   │',
+      '  │   TAKOSHELL OS 1.0 · octopus-power terminal   │',
       '  └─────────────────────────────────────────────┘\x1b[0m',
       '',
     ]
@@ -150,7 +150,7 @@ export class InteractiveShell {
     if (path === home) path = '~'
     else if (path.startsWith(home + '/')) path = '~' + path.slice(home.length)
     if (this.pending !== '') return '> '
-    return `\x1b[1;32m${user}@shellfu\x1b[0m:\x1b[1;34m${path}\x1b[0m$ `
+    return `\x1b[1;32m${user}@takoshell\x1b[0m:\x1b[1;34m${path}\x1b[0m$ `
   }
 
   private promptWidth(): number {

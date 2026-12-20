@@ -52,7 +52,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               className="btn btn-ghost btn-small"
               onClick={() => {
                 const ok = importSave(importText)
-                setImportMsg(ok ? 'Restored ✓' : 'That does not look like a ShellFu save.')
+                setImportMsg(ok ? 'Restored ✓' : 'That does not look like a TakoShell save.')
                 if (ok) setTimeout(onClose, 800)
               }}
             >
@@ -91,7 +91,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
         <section className="dim about">
           <p>
-            ShellFu · a free, hands-on Linux adventure. Everything runs in your browser in a
+            TakoShell · a free, hands-on Linux adventure. Everything runs in your browser in a
             simulated island — nothing you type can ever harm your real machine.
           </p>
         </section>

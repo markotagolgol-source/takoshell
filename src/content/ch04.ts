@@ -29,7 +29,7 @@ const CHAPTER_4: Chapter = {
           cmd: 'nano todo.txt',
           teach:
             'nano FILE opens the file for editing — if it does not exist, nano creates it when you save. You are now INSIDE the editor: notice the shortcut list at the bottom of the screen.',
-          expect: 'a full-screen editor titled "GNU nano (ShellFu edition) — todo.txt"',
+          expect: 'a full-screen editor titled "GNU nano (TakoShell edition) — todo.txt"',
           note: 'This is a real editor view now — the mission checklist is still on the left.',
           check: { kind: 'cmdRan', pattern: '^nano\\s+todo\\.txt\\s*$' },
         }),
@@ -42,8 +42,8 @@ const CHAPTER_4: Chapter = {
           expect: 'back at the shell prompt — todo.txt now contains your line',
           note: 'In real nano the shortcut list says ^O and ^X — the ^ means Ctrl.',
           check: all(
-            { kind: 'fileExists', path: '/home/tux/todo.txt' },
-            { kind: 'fileContains', path: '/home/tux/todo.txt', pattern: 'learn the shell' },
+            { kind: 'fileExists', path: '/home/tako/todo.txt' },
+            { kind: 'fileContains', path: '/home/tako/todo.txt', pattern: 'learn the shell' },
           ),
         }),
         g({
@@ -90,8 +90,8 @@ const CHAPTER_4: Chapter = {
           expect: 'back at the shell prompt — haiku.txt contains your line',
           note: 'If anything ever feels wrong in vim: Esc, then :q! and Enter. You are free.',
           check: all(
-            { kind: 'fileExists', path: '/home/tux/haiku.txt' },
-            { kind: 'fileContains', path: '/home/tux/haiku.txt', pattern: '\\S' },
+            { kind: 'fileExists', path: '/home/tako/haiku.txt' },
+            { kind: 'fileContains', path: '/home/tako/haiku.txt', pattern: '\\S' },
           ),
         }),
         g({
@@ -132,8 +132,8 @@ const CHAPTER_4: Chapter = {
       goal: {
         text: 'big_config.txt keeps "keep-me" and loses every "garbage" line.',
         check: all(
-          { kind: 'fileContains', path: '/home/tux/big_config.txt', pattern: 'keep-me' },
-          { kind: 'fileNotContains', path: '/home/tux/big_config.txt', pattern: 'garbage' },
+          { kind: 'fileContains', path: '/home/tako/big_config.txt', pattern: 'keep-me' },
+          { kind: 'fileNotContains', path: '/home/tako/big_config.txt', pattern: 'garbage' },
         ),
         hints: {
           idea: 'nano big_config.txt — put the cursor on a garbage line and cut it.',

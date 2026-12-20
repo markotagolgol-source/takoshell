@@ -78,8 +78,8 @@ const MAX_WHILE_ITERS = 5000
 
 export class ShellSession {
   fs: Fs
-  cwd = userHome('tux')
-  user = 'tux'
+  cwd = userHome('tako')
+  user = 'tako'
   env: Record<string, string> = {}
   vars: Record<string, string> = {}
   exportedVars = new Set<string>()
@@ -100,18 +100,18 @@ export class ShellSession {
     { pid: 118, user: 'root', cmd: '/usr/sbin/sshd', cpu: 0.0, mem: 8, state: 'running' },
     { pid: 233, user: 'root', cmd: '/usr/sbin/fishd', cpu: 0.3, mem: 22, state: 'running' },
     { pid: 412, user: 'www-data', cmd: 'nginx: worker process', cpu: 0.7, mem: 41, state: 'running' },
-    { pid: 555, user: 'tux', cmd: '-bash', cpu: 0.0, mem: 6, state: 'running' },
+    { pid: 555, user: 'tako', cmd: '-bash', cpu: 0.0, mem: 6, state: 'running' },
   ]
   private frames: Frame[] = []
 
   constructor(fs?: Fs) {
     this.fs = fs ?? new Fs()
     this.env = {
-      HOME: userHome('tux'),
-      USER: 'tux',
-      SHELL: '/bin/shellfu',
+      HOME: userHome('tako'),
+      USER: 'tako',
+      SHELL: '/bin/takoshell',
       PATH: '/usr/local/bin:/usr/bin:/bin',
-      HOSTNAME: 'shellfu',
+      HOSTNAME: 'takoshell',
       TERM: 'xterm-256color',
       LANG: 'en_US.UTF-8',
     }
@@ -163,7 +163,7 @@ export class ShellSession {
       const idx = parseInt(name, 10)
       return frame.args[idx] ?? ''
     }
-    if (name === '0') return this.frames.length ? this.frames[this.frames.length - 1].name : 'shellfu'
+    if (name === '0') return this.frames.length ? this.frames[this.frames.length - 1].name : 'takoshell'
     const frame = this.frames[this.frames.length - 1]
     if (frame && name in frame.vars) return frame.vars[name]
     if (name in this.vars) return this.vars[name]
@@ -311,7 +311,7 @@ export class ShellSession {
           const c = await this.execNode(node.cond, io)
           if (c !== 0) break
           if (++n > MAX_WHILE_ITERS) {
-            io.err('shellfu: while loop ran too long — stopped for your safety\n')
+            io.err('takoshell: while loop ran too long — stopped for your safety\n')
             return 1
           }
           rc = await this.execNode(node.body, io)

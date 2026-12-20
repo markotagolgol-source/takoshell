@@ -931,11 +931,11 @@ const uname: CmdDef = {
   brief: 'print system information',
   run: (ctx) => {
     const { flags } = parseFlags(ctx.argv.slice(1))
-    const kernel = '6.6.6-shellfu'
+    const kernel = '6.6.6-takoshell'
     if (flags.has('a'))
-      out(ctx, `Linux shellfu ${kernel} #1 SMP SHELLFU_PENGUIN x86_64 GNU/Linux\n`)
+      out(ctx, `Linux takoshell ${kernel} #1 SMP TAKOSHELL_OCTO x86_64 GNU/Linux\n`)
     else if (flags.has('r')) out(ctx, kernel + '\n')
-    else if (flags.has('n')) out(ctx, 'shellfu\n')
+    else if (flags.has('n')) out(ctx, 'takoshell\n')
     else if (flags.has('m')) out(ctx, 'x86_64\n')
     else out(ctx, 'Linux\n')
     return 0
@@ -1095,7 +1095,7 @@ const helpCmd: CmdDef = {
       ['Processes & packages', ['ps', 'kill', 'jobs', 'fg', 'sleep', 'du', 'df', 'apt', 'ping', 'curl', 'wget']],
       ['Shell tricks', ['export', 'unset', 'man', 'true', 'false', 'test', '[', 'sudo', 'chmod', 'chown', 'cowsay']],
     ]
-    out(ctx, `\n${C}ShellFu command scroll${D} — the tools you have unlocked so far:\n\n`)
+    out(ctx, `\n${C}TakoShell command scroll${D} — the tools you have unlocked so far:\n\n`)
     for (const [title, cmds] of groups) {
       out(ctx, `  ${title}:\n    `)
       const line = cmds.filter((c) => c in COMMANDS).join('  ')

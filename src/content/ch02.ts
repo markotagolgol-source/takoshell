@@ -31,7 +31,7 @@ const CHAPTER_2: Chapter = {
           teach:
             'touch creates an empty file (if it does not exist yet). Why "touch"? Because on real systems it also "touches" a file\'s timestamp without changing its contents.',
           expect: '(silence — check with ls and you will see notes.txt)',
-          check: all({ kind: 'cmdRan', pattern: '^touch\\b' }, { kind: 'fileExists', path: '/home/tux/notes.txt' }),
+          check: all({ kind: 'cmdRan', pattern: '^touch\\b' }, { kind: 'fileExists', path: '/home/tako/notes.txt' }),
         }),
         g({
           id: 's2',
@@ -42,7 +42,7 @@ const CHAPTER_2: Chapter = {
           expect: '(silence — two identical files now exist)',
           check: all(
             { kind: 'cmdRan', pattern: '^cp\\b' },
-            { kind: 'fileExists', path: '/home/tux/backup.txt' },
+            { kind: 'fileExists', path: '/home/tako/backup.txt' },
           ),
         }),
         g({
@@ -55,8 +55,8 @@ const CHAPTER_2: Chapter = {
           note: 'The trailing / in Documents/ means "into that folder". Without it, mv would RENAME the file to "Documents".',
           check: all(
             { kind: 'cmdRan', pattern: '^mv\\b' },
-            { kind: 'fileMissing', path: '/home/tux/backup.txt' },
-            { kind: 'fileExists', path: '/home/tux/Documents/backup.txt' },
+            { kind: 'fileMissing', path: '/home/tako/backup.txt' },
+            { kind: 'fileExists', path: '/home/tako/Documents/backup.txt' },
           ),
         }),
         g({
@@ -66,7 +66,7 @@ const CHAPTER_2: Chapter = {
           teach:
             'rm removes a file. Permanently. Real Linux has no recycle bin — which is why we practice here first. The island resets, so delete fearlessly.',
           expect: '(silence — the file is gone; ls junk to confirm)',
-          check: { kind: 'fileMissing', path: '/home/tux/junk/old_report.txt' },
+          check: { kind: 'fileMissing', path: '/home/tako/junk/old_report.txt' },
         }),
         g({
           id: 's5',
@@ -76,7 +76,7 @@ const CHAPTER_2: Chapter = {
             'rm -r removes a directory and everything inside (r = recursive). This is the famous rm -rf territory — powerful, so real admins double-check the path before pressing Enter.',
           expect: '(silence — the junk folder is gone)',
           note: 'rm refuses to delete the folder you are standing in — the island protects your footing.',
-          check: { kind: 'fileMissing', path: '/home/tux/junk' },
+          check: { kind: 'fileMissing', path: '/home/tako/junk' },
         }),
       ],
     },
@@ -102,7 +102,7 @@ const CHAPTER_2: Chapter = {
           expect: 'a.txt  b.txt  c.txt  (a.log is NOT listed)',
           note: '&& runs the second command only if the first succeeds. Two commands, one line.',
           check: all(
-            { kind: 'cwdIs', path: '/home/tux/docs' },
+            { kind: 'cwdIs', path: '/home/tako/docs' },
             // the cwdIs above already proves they got to docs — this regex only
             // vouches for the wildcard (the lesson), any cd spelling passes
             { kind: 'cmdRan', pattern: 'ls\\s+\\*\\.txt' },
@@ -115,7 +115,7 @@ const CHAPTER_2: Chapter = {
           teach:
             'Plain old mkdir — you know this one. We need somewhere to put the copies.',
           expect: '(silence)',
-          check: { kind: 'fileExists', path: '/home/tux/docs/copies', fileKind: 'dir' },
+          check: { kind: 'fileExists', path: '/home/tako/docs/copies', fileKind: 'dir' },
         }),
         g({
           id: 's3',
@@ -126,8 +126,8 @@ const CHAPTER_2: Chapter = {
           expect: '(silence — run ls copies to see all three)',
           check: all(
             { kind: 'cmdRan', pattern: '^cp\\s+\\*\\.txt\\s+copies/?\\s*$' },
-            { kind: 'fileExists', path: '/home/tux/docs/copies/a.txt' },
-            { kind: 'fileExists', path: '/home/tux/docs/copies/c.txt' },
+            { kind: 'fileExists', path: '/home/tako/docs/copies/a.txt' },
+            { kind: 'fileExists', path: '/home/tako/docs/copies/c.txt' },
           ),
         }),
         g({
@@ -139,8 +139,8 @@ const CHAPTER_2: Chapter = {
           expect: '(silence — a.txt is now called 1-a.txt)',
           note: 'The new name starts with the DIGIT 1 (one) — but mv is the lesson: any new name you pick completes this step.',
           check: all(
-            { kind: 'fileMissing', path: '/home/tux/docs/a.txt' },
-            { kind: 'someFileBesides', dir: '/home/tux/docs', exclude: ['b.txt', 'c.txt', 'a.log', 'copies'] },
+            { kind: 'fileMissing', path: '/home/tako/docs/a.txt' },
+            { kind: 'someFileBesides', dir: '/home/tako/docs', exclude: ['b.txt', 'c.txt', 'a.log', 'copies'] },
           ),
         }),
       ],
@@ -160,7 +160,7 @@ const CHAPTER_2: Chapter = {
         'One new trick unlocks this: hidden files. The rest you know.',
       ],
       seed: {
-        '.treasure_map': 'X marks /home/tux/.treasure — bring a shovel (or just cat)\n',
+        '.treasure_map': 'X marks /home/tako/.treasure — bring a shovel (or just cat)\n',
         '.treasure': 'You dug it up! The real treasure was the pipes you learned along the way.\n',
       },
       goal: {
@@ -246,10 +246,10 @@ const CHAPTER_2: Chapter = {
       goal: {
         text: 'tmp1.tmp and tmp2.tmp gone; keep_me.tmp still there.',
         check: all(
-          { kind: 'fileMissing', path: '/home/tux/work/tmp1.tmp' },
-          { kind: 'fileMissing', path: '/home/tux/work/tmp2.tmp' },
-          { kind: 'fileExists', path: '/home/tux/work/keep_me.tmp' },
-          { kind: 'fileExists', path: '/home/tux/work/report.txt' },
+          { kind: 'fileMissing', path: '/home/tako/work/tmp1.tmp' },
+          { kind: 'fileMissing', path: '/home/tako/work/tmp2.tmp' },
+          { kind: 'fileExists', path: '/home/tako/work/keep_me.tmp' },
+          { kind: 'fileExists', path: '/home/tako/work/report.txt' },
         ),
         hints: {
           idea: 'cd ~/work, then rm the two .tmp files by name — or think about which wildcard would spare keep_me.tmp.',

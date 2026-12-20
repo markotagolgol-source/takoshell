@@ -24,7 +24,7 @@ export function IntroScreen() {
     <div className="intro">
       <div className="intro-card">
         <PenguinLogo size={110} />
-        <h1 className="brand pixel">SHELLFU</h1>
+        <h1 className="brand pixel">TAKOSHELL</h1>
         <p className="tagline">Learn Linux by doing it — one tiny mission at a time.</p>
         <div className="intro-points">
           <div className="point">

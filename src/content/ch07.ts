@@ -85,38 +85,38 @@ const CHAPTER_7: Chapter = {
         g({
           id: 's1',
           text: 'Check the island website is alive. Type:',
-          cmd: 'ping shellfu.io',
+          cmd: 'ping takoshell.io',
           teach:
             'ping sends small packets and times the replies — the universal "is it reachable?" test. 0% packet loss and low times mean a healthy connection.',
           expect: '4 reply lines with times in ms, then statistics',
           note: 'ping runs a few rounds then stops here (real ping runs forever until Ctrl+C).',
           check: all(
-            { kind: 'cmdRan', pattern: '^ping\\s+shellfu\\.io\\s*$' },
+            { kind: 'cmdRan', pattern: '^ping\\s+takoshell\\.io\\s*$' },
             { kind: 'outputMatches', pattern: '0% packet loss' },
           ),
         }),
         g({
           id: 's2',
           text: 'Fetch a web page INTO your terminal. Type:',
-          cmd: 'curl http://shellfu.io',
+          cmd: 'curl http://takoshell.io',
           teach:
             'curl prints a URL\'s content to the screen. Web pages are just text — reading them in the terminal is surprisingly addictive. Note the tip about a secret /academy page…',
-          expect: 'the ShellFu Island gazette, mentioning an /academy secret',
+          expect: 'the TakoShell Island gazette, mentioning an /academy secret',
           check: all(
-            { kind: 'cmdRan', pattern: '^curl\\s+http://shellfu\\.io/?\\s*$' },
+            { kind: 'cmdRan', pattern: '^curl\\s+http://takoshell\\.io/?\\s*$' },
             { kind: 'outputMatches', pattern: 'academy' },
           ),
         }),
         g({
           id: 's3',
           text: 'Download the homepage as a file. Type:',
-          cmd: 'wget http://shellfu.io',
+          cmd: 'wget http://takoshell.io',
           teach:
             'wget saves the URL as a FILE instead of printing. It names the file after the page (index.html here). Look with ls, read with cat — a "web page" is just text on disk.',
           expect: "saving progress and \"'index.html' saved\"",
           check: all(
-            { kind: 'cmdRan', pattern: '^wget\\s+http://shellfu\\.io/?\\s*$' },
-            { kind: 'fileExists', path: '/home/tux/index.html' },
+            { kind: 'cmdRan', pattern: '^wget\\s+http://takoshell\\.io/?\\s*$' },
+            { kind: 'fileExists', path: '/home/tako/index.html' },
           ),
         }),
       ],
@@ -129,7 +129,7 @@ const CHAPTER_7: Chapter = {
       emoji: '🔐',
       xp: 80,
       story: [
-        'The island academy hides today\'s password somewhere on shellfu.io. The homepage hints at a /academy page…',
+        'The island academy hides today\'s password somewhere on takoshell.io. The homepage hints at a /academy page…',
       ],
       briefing: [
         'YOUR GOAL: make today\'s academy password appear in your terminal. It looks like honk-honk-something.',
@@ -140,9 +140,9 @@ const CHAPTER_7: Chapter = {
         check: { kind: 'outputMatches', pattern: 'honk-honk-42' },
         hints: {
           idea: 'curl the homepage again and READ it carefully — it names a path.',
-          tool: 'curl http://shellfu.io/academy',
-          example: 'curl http://shellfu.io/academy   — the password is printed right there',
-          solution: 'curl http://shellfu.io/academy',
+          tool: 'curl http://takoshell.io/academy',
+          example: 'curl http://takoshell.io/academy   — the password is printed right there',
+          solution: 'curl http://takoshell.io/academy',
         },
       },
     },

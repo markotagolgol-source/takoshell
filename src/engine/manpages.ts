@@ -64,7 +64,7 @@ export const MAN_PAGES: Record<string, ManPage> = {
     name: 'pwd — print working directory (where am I?)',
     synopsis: 'pwd',
     description: ['Prints the full path of the directory you are currently in.'],
-    examples: [['pwd', 'prints something like /home/tux']],
+    examples: [['pwd', 'prints something like /home/tako']],
   },
   mkdir: {
     name: 'mkdir — make a directory',
@@ -290,7 +290,7 @@ export const MAN_PAGES: Record<string, ManPage> = {
     name: 'curl — fetch a URL from the network',
     synopsis: 'curl URL',
     description: ['Downloads the content at URL and prints it.'],
-    examples: [['curl http://shellfu.io', 'print a web page into your terminal']],
+    examples: [['curl http://takoshell.io', 'print a web page into your terminal']],
   },
   nano: {
     name: 'nano — a small, friendly text editor',
@@ -388,13 +388,13 @@ export const MAN_PAGES: Record<string, ManPage> = {
     name: 'ping — check that a host answers',
     synopsis: 'ping HOST',
     description: ['Sends small packets to a host and measures the reply time.'],
-    examples: [['ping shellfu.io', 'is the island online?']],
+    examples: [['ping takoshell.io', 'is the island online?']],
   },
   wget: {
     name: 'wget — download a page to a file',
     synopsis: 'wget URL',
     description: ['Fetches a URL and saves it as a file in the current directory.'],
-    examples: [['wget http://shellfu.io/academy', 'saves the academy page']],
+    examples: [['wget http://takoshell.io/academy', 'saves the academy page']],
   },
   cowsay: {
     name: 'cowsay — a configurable talking cow',

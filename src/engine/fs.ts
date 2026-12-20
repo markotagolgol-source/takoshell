@@ -52,7 +52,7 @@ export interface UserEntry {
 
 export const USERS: Record<string, UserEntry> = {
   root: { uid: 0, gid: 0, groups: ['root'], home: '/root', realName: 'root' },
-  tux: { uid: 1000, gid: 1000, groups: ['tux', 'sudo'], home: '/home/tux', realName: 'Tux Penguin' },
+  tako: { uid: 1000, gid: 1000, groups: ['tako', 'sudo'], home: '/home/tako', realName: 'Tako Octopus' },
 }
 
 const now = () => Date.now()
@@ -65,13 +65,13 @@ export function fileNode(
   name: string,
   content = '',
   mode = 0o644,
-  uid = 'tux',
-  gid = 'tux',
+  uid = 'tako',
+  gid = 'tako',
 ): FsNode {
   return { name, kind: 'file', mode, uid, gid, mtime: now(), content, children: [] }
 }
 
-/** e.g. /home/tux → ['home','tux'] */
+/** e.g. /home/tako → ['home','tako'] */
 export function segments(path: string): string[] {
   return path.split('/').filter((s) => s.length > 0)
 }
@@ -132,7 +132,7 @@ export function permOf(node: FsNode, user: string): Perm {
   }
   let shift: number
   if (node.uid === user) shift = 6
-  // group ownership is stored as a group NAME (tux's primary group is 'tux')
+  // group ownership is stored as a group NAME (tako's primary group is 'tako')
   else if (node.gid === user || u.groups.includes(node.gid)) shift = 3
   else shift = 0
   const bits = (node.mode >> shift) & 7
@@ -153,7 +153,7 @@ export class Fs {
     this.root = dirNode('/', 0o755, 'root', 'root')
   }
 
-  static fromSpec(spec: FsSpec, owner = 'tux'): Fs {
+  static fromSpec(spec: FsSpec, owner = 'tako'): Fs {
     const fs = new Fs()
     fs.applySpec(fs.root, spec, owner)
     return fs
@@ -212,7 +212,7 @@ export class Fs {
   }
 
   /** Walk to a node, enforcing execute (traverse) permission on each dir. */
-  get(path: string, user = 'tux'): FsNode {
+  get(path: string, user = 'tako'): FsNode {
     const segs = segments(path)
     let node = this.root
     let walked = '/'
@@ -227,7 +227,7 @@ export class Fs {
     return node
   }
 
-  tryGet(path: string, user = 'tux'): FsNode | null {
+  tryGet(path: string, user = 'tako'): FsNode | null {
     try {
       return this.get(path, user)
     } catch {
@@ -235,7 +235,7 @@ export class Fs {
     }
   }
 
-  exists(path: string, user = 'tux'): boolean {
+  exists(path: string, user = 'tako'): boolean {
     return this.tryGet(path, user) !== null
   }
 
@@ -256,7 +256,7 @@ export class Fs {
   }
 
   mkdir(path: string, opts: { recursive?: boolean; user?: string; mode?: number } = {}): void {
-    const user = opts.user ?? 'tux'
+    const user = opts.user ?? 'tako'
     if (this.exists(path, user)) {
       if (opts.recursive) return
       throw new FsError(`cannot create directory '${basename(path)}': File exists`)
@@ -274,7 +274,7 @@ export class Fs {
   }
 
   createFile(path: string, content: string, opts: { user?: string; mode?: number } = {}): FsNode {
-    const user = opts.user ?? 'tux'
+    const user = opts.user ?? 'tako'
     // POSIX-ish nuance the lessons rely on: OVERWRITING/APPENDING to an
     // existing file needs write on the FILE, not on the parent directory
     // (that is why chown-ing a file lets you edit it even inside a
@@ -312,7 +312,7 @@ export class Fs {
     cur.children.push(f)
   }
 
-  touch(path: string, user = 'tux'): void {
+  touch(path: string, user = 'tako'): void {
     const node = this.tryGet(path, user)
     if (node) {
       if (!permOf(node, user).w)
@@ -324,7 +324,7 @@ export class Fs {
   }
 
   unlink(path: string, opts: { recursive?: boolean; user?: string } = {}): void {
-    const user = opts.user ?? 'tux'
+    const user = opts.user ?? 'tako'
     const { dir, name } = this.parentFor(path, user)
     const node = this.child(dir, name)
     if (!node) throw new FsError(`cannot remove '${name}': No such file or directory`)
@@ -342,7 +342,7 @@ export class Fs {
 
   /** Copy node at abs src to abs dst (dst must not be an existing dir). */
   copy(src: string, dst: string, opts: { recursive?: boolean; user?: string } = {}): void {
-    const user = opts.user ?? 'tux'
+    const user = opts.user ?? 'tako'
     const node = this.get(src, user)
     if (node.kind === 'dir' && !opts.recursive)
       throw new FsError(`-r not specified; omitting directory '${basename(src)}'`)
@@ -360,7 +360,7 @@ export class Fs {
   }
 
   /** Move/rename node at abs src to abs dst (dst must not be an existing dir). */
-  move(src: string, dst: string, user = 'tux'): void {
+  move(src: string, dst: string, user = 'tako'): void {
     const node = this.get(src, user)
     const srcDir = this.get(parentPath(src), user)
     if (!permOf(srcDir, user).w)
@@ -380,14 +380,14 @@ export class Fs {
     dir.children.push(node)
   }
 
-  chmodPath(path: string, mode: number, user = 'tux'): void {
+  chmodPath(path: string, mode: number, user = 'tako'): void {
     const node = this.get(path, user)
     if (user !== 'root' && node.uid !== user)
       throw new FsError(`changing permissions of '${basename(path)}': Operation not permitted`)
     node.mode = mode
   }
 
-  chownPath(path: string, uid: string, gid: string, user = 'tux'): void {
+  chownPath(path: string, uid: string, gid: string, user = 'tako'): void {
     if (user !== 'root')
       throw new FsError(`changing ownership of '${basename(path)}': Operation not permitted`)
     const node = this.get(path, user)

@@ -38,7 +38,7 @@ const GOLDEN: Record<string, string[]> = {
   // ---- ch5 Who Goes There ----
   'ch5.m1': ['id', 'groups', 'ls -l ~', 'ls -l /'],
   'ch5.m2': ['chmod 600 secret.txt', './greet.sh', 'chmod +x greet.sh', './greet.sh'],
-  'ch5.m3': ['ls -l /var/www/site', 'sudo chown tux /var/www/site/index.html', 'echo "OPEN" >> /var/www/site/index.html'],
+  'ch5.m3': ['ls -l /var/www/site', 'sudo chown tako /var/www/site/index.html', 'echo "OPEN" >> /var/www/site/index.html'],
   'ch5.m4': ['cat /root/secret_note.txt', 'sudo cat /root/secret_note.txt'],
   // ---- ch6 Process Hunt ----
   'ch6.m1': ['ps aux', 'ps aux | grep nginx'],
@@ -47,32 +47,32 @@ const GOLDEN: Record<string, string[]> = {
   'ch6.m4': ['sleep 30 &', 'jobs', 'kill %1'],
   // ---- ch7 Packets & Packages ----
   'ch7.m1': ['sudo apt update', 'apt search cow', 'sudo apt install cowsay', 'cowsay hello'],
-  'ch7.m2': ['ping shellfu.io', 'curl http://shellfu.io', 'wget http://shellfu.io'],
-  'ch7.m3': ['curl http://shellfu.io/academy'],
+  'ch7.m2': ['ping takoshell.io', 'curl http://takoshell.io', 'wget http://takoshell.io'],
+  'ch7.m3': ['curl http://takoshell.io/academy'],
   'ch7.m4': ['sudo apt install sl', 'sl', 'sudo apt remove sl'],
   // ---- ch8 ScriptCraft ----
-  'ch8.m1': ['nano hello.sh', 'echo "echo Hello from ShellFu" > hello.sh', 'chmod +x hello.sh', './hello.sh'],
-  'ch8.m2': ['nano greet.sh', "echo 'NAME=${1:-friend}' > greet.sh", "echo 'echo \"hello, $NAME\"' >> greet.sh", 'bash greet.sh', 'bash greet.sh Tux'],
+  'ch8.m1': ['nano hello.sh', 'echo "echo Hello from TakoShell" > hello.sh', 'chmod +x hello.sh', './hello.sh'],
+  'ch8.m2': ['nano greet.sh', "echo 'NAME=${1:-friend}' > greet.sh", "echo 'echo \"hello, $NAME\"' >> greet.sh", 'bash greet.sh', 'bash greet.sh Tako'],
   'ch8.m3': ['nano count.sh', "echo 'for fruit in apple pear mango' > count.sh", "echo 'do' >> count.sh", "echo '  echo \"fruit: $fruit\"' >> count.sh", "echo 'done' >> count.sh", "echo '[ -d ~/dojo ] && echo \"the dojo still stands\"' >> count.sh", 'bash count.sh'],
-  'ch8.m4': ['df -h', 'nano cleanup.sh', "echo 'rm /var/log/disk_hog.log' > cleanup.sh", "echo 'echo cleaned > /home/tux/cleanup_status.txt' >> cleanup.sh", 'chmod +x cleanup.sh', './cleanup.sh'],
+  'ch8.m4': ['df -h', 'nano cleanup.sh', "echo 'rm /var/log/disk_hog.log' > cleanup.sh", "echo 'echo cleaned > /home/tako/cleanup_status.txt' >> cleanup.sh", 'chmod +x cleanup.sh', './cleanup.sh'],
   'ch8.m5': ['cat .lighthouse_hint.txt', 'sudo sed -i "s/enabled=no/enabled=yes/" /etc/lighthouse.conf', 'sudo kill 777', 'nano start_lighthouse.sh', "echo 'echo LIGHTHOUSE ON' > start_lighthouse.sh", 'chmod +x start_lighthouse.sh', './start_lighthouse.sh'],
 }
 
 function buildSession(m: Mission): ShellSession {
   const sess = new ShellSession(baseFs())
   if (m.seed) {
-    const home = sess.fs.tryGet('/home/tux')
-    if (home) sess.fs.applySpec(home, m.seed as never, 'tux')
+    const home = sess.fs.tryGet('/home/tako')
+    if (home) sess.fs.applySpec(home, m.seed as never, 'tako')
   }
   if (m.absoluteSeed) {
     for (const [abs, content] of Object.entries(m.absoluteSeed)) {
-      const owner = abs.startsWith('/etc') || abs.startsWith('/var') || abs.startsWith('/root') ? 'root' : 'tux'
+      const owner = abs.startsWith('/etc') || abs.startsWith('/var') || abs.startsWith('/root') ? 'root' : 'tako'
       sess.fs.createFileDeep(abs, content, owner)
     }
   }
   if (m.procSeed) {
     for (const p of m.procSeed) {
-      sess.systemProcs.push({ pid: p.pid, user: p.user ?? 'tux', cmd: p.cmd, cpu: p.cpu ?? 1, mem: p.mem ?? 10, state: 'running' })
+      sess.systemProcs.push({ pid: p.pid, user: p.user ?? 'tako', cmd: p.cmd, cpu: p.cpu ?? 1, mem: p.mem ?? 10, state: 'running' })
     }
   }
   return sess

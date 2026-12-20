@@ -8,7 +8,7 @@ import { all, g } from './guide'
 const APP_LOG = [
   'INFO boot sequence complete',
   'ERROR disk almost full',
-  'INFO user tux logged in',
+  'INFO user tako logged in',
   'ERROR disk REALLY full now',
   'WARN fish tank unplugged',
   'INFO coffee machine armed',
@@ -75,7 +75,7 @@ const CHAPTER_3: Chapter = {
           cmd: 'head -n 3 app.log',
           teach:
             'head prints the beginning of a file (default 10 lines; -n N picks how many). Perfect for peeking without drowning.',
-          expect: 'the first 3 lines, ending with "INFO user tux logged in"',
+          expect: 'the first 3 lines, ending with "INFO user tako logged in"',
           check: { kind: 'cmdRan', pattern: '^head( +-\\w+)?( +-?\\d+)?\\s+app\\.log\\s*$' },
         }),
         g({
@@ -98,7 +98,7 @@ const CHAPTER_3: Chapter = {
       xp: 85,
       story: [
         'Someone has been hammering the island\'s login page at 3 a.m. The access log caught them — but it only logs lines like:',
-        '  03:12 LOGIN user=tux STATUS=OK',
+        '  03:12 LOGIN user=tako STATUS=OK',
         'The elder wants the intruder\'s USERNAME on screen. Just the name.',
       ],
       briefing: [
@@ -106,7 +106,7 @@ const CHAPTER_3: Chapter = {
         'Chain the tools: grep finds the line, then cut slices out the username.',
       ],
       seed: {
-        'access.log': ['01:02 LOGIN user=tux STATUS=OK', '03:12 LOGIN user=grumpy_cat STATUS=FAIL', '03:12 LOGIN user=tux STATUS=OK', '03:14 LOGIN user=grumpy_cat STATUS=FAIL', '09:00 LOGIN user=www-data STATUS=OK'].join('\n'),
+        'access.log': ['01:02 LOGIN user=tako STATUS=OK', '03:12 LOGIN user=grumpy_cat STATUS=FAIL', '03:12 LOGIN user=tako STATUS=OK', '03:14 LOGIN user=grumpy_cat STATUS=FAIL', '09:00 LOGIN user=www-data STATUS=OK'].join('\n'),
       },
       goal: {
         text: 'The intruder\'s username (grumpy_cat) must appear in your terminal output.',
@@ -204,7 +204,7 @@ const CHAPTER_3: Chapter = {
           note: 'cat config.txt afterwards to prove the file really changed.',
           check: all(
             { kind: 'cmdRan', pattern: "^sed\\s+-i\\s+'s/8080/9090/g'\\s+config\\.txt\\s*$" },
-            { kind: 'fileContains', path: '/home/tux/config.txt', pattern: 'port=9090' },
+            { kind: 'fileContains', path: '/home/tako/config.txt', pattern: 'port=9090' },
           ),
         }),
         g({
@@ -213,10 +213,10 @@ const CHAPTER_3: Chapter = {
           cmd: 'cut -d: -f1 /etc/passwd',
           teach:
             'cut slices lines into fields. -d: splits on colons; -f1 keeps field 1. /etc/passwd is THE user database of every Linux machine — and now you can read it.',
-          expect: 'root, daemon, www-data, tux — every username on the machine',
+          expect: 'root, daemon, www-data, tako — every username on the machine',
           check: all(
             { kind: 'cmdRan', pattern: '^cut\\s+-d:\\s+-f1\\s+/etc/passwd\\s*$' },
-            { kind: 'outputMatches', pattern: '^tux$' },
+            { kind: 'outputMatches', pattern: '^tako$' },
           ),
         }),
       ],
@@ -242,8 +242,8 @@ const CHAPTER_3: Chapter = {
       goal: {
         text: 'count.txt exists and contains 3.',
         check: all(
-          { kind: 'fileExists', path: '/home/tux/count.txt' },
-          { kind: 'fileContains', path: '/home/tux/count.txt', pattern: '\\b3\\b' },
+          { kind: 'fileExists', path: '/home/tako/count.txt' },
+          { kind: 'fileContains', path: '/home/tako/count.txt', pattern: '\\b3\\b' },
         ),
         hints: {
           idea: 'Build it in pieces at the terminal first: sort log.txt | uniq — do you see 3 lines? Then count them.',

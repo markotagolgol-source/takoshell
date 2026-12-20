@@ -138,7 +138,7 @@ export class NanoApp implements App {
     const rows = Math.max(6, this.sess.rows - 4)
     if (this.cy < this.scroll) this.scroll = this.cy
     if (this.cy >= this.scroll + rows) this.scroll = this.cy - rows + 1
-    const header = `  GNU nano (ShellFu edition) — ${this.path}${this.modified ? '  [modified]' : ''}  \r\n`
+    const header = `  GNU nano (TakoShell edition) — ${this.path}${this.modified ? '  [modified]' : ''}  \r\n`
     const body = this.lines
       .slice(this.scroll, this.scroll + rows)
       .map((l) => l || '')
@@ -367,7 +367,7 @@ export class TopApp implements App {
       .sort((a, b) => b.cpu - a.cpu)
     const up = Math.floor((Date.now() / 1000) % 86400 / 60)
     let s = CLEAR
-    s += `top — ShellFu (penguin processes only, we do not count fish)\r\n`
+    s += `top — TakoShell (penguin processes only, we do not count fish)\r\n`
     s += `up ${up} min,  1 user,  load average: penguin\r\n\r\n`
     s += `  PID USER      %CPU %MEM  COMMAND\r\n`
     for (const p of procs) {

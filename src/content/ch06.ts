@@ -76,7 +76,7 @@ const CHAPTER_6: Chapter = {
           cmd: 'q  (press inside top)',
           teach:
             'Full-screen programs (top, vim, nano) take over the terminal and need q or their own exit keys. If a program ever swallows your typing, q or Ctrl+C are your universal escape hatches.',
-          expect: 'the regular prompt returns: tux@shellfu:~$',
+          expect: 'the regular prompt returns: tako@takoshell:~$',
           check: { kind: 'cmdRan', pattern: '^q\\s*$' },
         }),
       ],
@@ -96,7 +96,7 @@ const CHAPTER_6: Chapter = {
         'YOUR GOAL: the runaway process (PID 666) must be killed.',
         'Recipe you already know: ps aux to find it, kill PID to end it.',
       ],
-      procSeed: [{ pid: 666, user: 'tux', cmd: 'yes > /dev/null (runaway!)', cpu: 99.7, mem: 2 }],
+      procSeed: [{ pid: 666, user: 'tako', cmd: 'yes > /dev/null (runaway!)', cpu: 99.7, mem: 2 }],
       goal: {
         text: 'Process 666 must be dead.',
         check: { kind: 'procKilled', pid: 666 },
