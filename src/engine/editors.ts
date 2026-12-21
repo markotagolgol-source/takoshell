@@ -38,6 +38,10 @@ export class NanoApp implements App {
   private status = ''
   private wrote = false
   private scroll = 0
+  // Ctrl+K cutbuffer: consecutive cuts accumulate (real nano behavior), so a
+  // multi-line strip can be Ctrl+U'd back in one go. Any other key breaks the streak.
+  private cutBuf: string[] = []
+  private lastWasCut = false
 
   constructor(
     private sess: ShellSession,
@@ -84,6 +88,8 @@ export class NanoApp implements App {
       }
       return
     }
+    // any keystroke other than another Ctrl+K starts a fresh cutbuffer
+    if (!data.includes('\x0b')) this.lastWasCut = false
     // consume escape sequences first
     const m = /^(\x1b\[)([A-D])/.exec(data)
     if (m) {
@@ -113,6 +119,26 @@ export class NanoApp implements App {
           this.cy--
           this.modified = true
         }
+      } else if (ch === '\x0b') {
+        // Ctrl+K cut the whole line under the cursor
+        if (!this.lastWasCut) this.cutBuf = []
+        this.lastWasCut = true
+        this.cutBuf.push(this.lines[this.cy])
+        this.lines.splice(this.cy, 1)
+        if (this.lines.length === 0) this.lines = ['']
+        if (this.cy > this.lines.length - 1) this.cy = this.lines.length - 1
+        this.cx = Math.min(this.cx, this.lines[this.cy].length)
+        this.modified = true
+        return
+      } else if (ch === '\x15') {
+        // Ctrl+U uncut: paste the cut lines back in above the cursor line
+        if (this.cutBuf.length > 0) {
+          this.lines.splice(this.cy, 0, ...this.cutBuf)
+          this.cutBuf = []
+          this.lastWasCut = false
+          this.modified = true
+        }
+        return
       } else if (ch === '\x18') {
         // Ctrl+X
         if (this.modified && !this.wrote) {
@@ -146,7 +172,7 @@ export class NanoApp implements App {
       .slice(this.scroll, this.scroll + rows)
       .map((l) => l || '')
     const pad = new Array<string>(Math.max(0, rows - shown.length)).fill('')
-    const hints = '\x1b[2m^O Write Out   ^X Exit   (arrows move, Enter newline)\x1b[0m'
+    const hints = '\x1b[2m^O Write Out   ^X Exit   ^K Cut line   (arrows move, Enter newline)\x1b[0m'
     const status = this.status ? `\x1b[1;33m${this.status}\x1b[0m` : ''
     const viewRow = this.cy - this.scroll
     const screen = [header, ...shown, ...pad, hints, status].join('\r\n')

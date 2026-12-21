@@ -91,6 +91,7 @@ export function TerminalPane({
       else if (e.key === 'ArrowLeft') data = '\x1b[D'
       else if (e.ctrlKey && e.key.toLowerCase() === 'c') data = '\x03'
       else if (e.ctrlKey && e.key.toLowerCase() === 'l') data = '\x0c'
+      else if (e.ctrlKey && e.key.toLowerCase() === 'k') data = '\x0b'
       else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) data = e.key
       if (data !== null) {
         e.preventDefault()

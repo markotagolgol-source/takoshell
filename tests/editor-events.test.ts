@@ -102,3 +102,43 @@ describe('full-screen apps report commands at the right moment', () => {
     expect(stepsDone).toBe(2)
   })
 })
+
+describe('nano Ctrl+K cuts lines (ch4.m3 Emergency Exit)', () => {
+  const SEED = ['garbage: asdasd', 'keep-me', 'garbage: todo fix later', 'garbage: 192.168.0.1', 'garbage: wubwubwub']
+
+  it('Ctrl+K strips garbage lines; goal passes on save', async () => {
+    const m = byId('ch4.m3')
+    const { sess, shell } = buildMission(m)
+
+    shell.feed('nano big_config.txt\r')
+    await flush()
+    // cursor starts on line 0 (garbage). Cut it, walk down, cut the three
+    // garbage lines under keep-me — the exact intended solution path
+    shell.feed('\x0b') // cut 'garbage: asdasd' → cursor on keep-me
+    shell.feed('\x1b[B') // down → 'garbage: todo fix later'
+    shell.feed('\x0b') // cut → cursor on 192.168.0.1
+    shell.feed('\x0b') // cut → cursor on wubwubwub
+    shell.feed('\x0b') // cut → cursor on keep-me
+    shell.feed('\x0f') // save (Ctrl+O returns from the key loop — own chunk)
+    shell.feed('\x18') // exit
+    await flush()
+    const f = sess.fs.tryGet('/home/tako/big_config.txt')
+    expect(f && f.kind === 'file' && f.content).toBe('keep-me')
+    expect(evalCheck(m.goal!.check, { sess, evt: { line: '', rc: 0, stdout: '', stderr: '' } })).toBe(true)
+  })
+
+  it('consecutive cuts accumulate and Ctrl+U pastes them back in', async () => {
+    const m = byId('ch4.m3')
+    const { sess, shell } = buildMission(m)
+
+    shell.feed('nano big_config.txt\r')
+    await flush()
+    shell.feed('\x0b\x0b\x0b') // one chunk: 3 consecutive cuts from line 0
+    shell.feed('\x15') // uncut all three above the cursor
+    shell.feed('\x0f') // save
+    shell.feed('\x18') // exit
+    await flush()
+    const f = sess.fs.tryGet('/home/tako/big_config.txt')
+    expect(f && f.kind === 'file' && f.content).toBe(SEED.join('\n'))
+  })
+})
