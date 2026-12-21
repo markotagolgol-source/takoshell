@@ -5,7 +5,7 @@ import { useGame } from '../game/GameContext'
 import { baseFs } from '../engine/basefs'
 import { InteractiveShell, ModeInfo } from '../engine/interactive'
 import { CommandEvent, ShellSession } from '../engine/shell'
-import { missionSave } from '../game/save'
+import { missionSave, snapshotMatchesMode } from '../game/save'
 import { TerminalPane } from './Terminal'
 import { BADGES } from '../game/progression'
 
@@ -108,11 +108,13 @@ export function MissionScreen({
     let sess: ShellSession
     let restored = false
     try {
-      const snapshot = game.save.missions[missionId]?.vm
-      if (snapshot) {
-        sess = ShellSession.restoreState(snapshot)
+      if (snapshotMatchesMode(game.save.missions[missionId], practiceOn)) {
+        sess = ShellSession.restoreState(game.save.missions[missionId].vm!)
         restored = true
       } else {
+        // no snapshot, or one taken in the OTHER exercise mode (e.g. the
+        // learner left a "Need more practice" run and came back): start from a
+        // fresh island so the story, the seed data and the goal agree again
         sess = new ShellSession(baseFs())
       }
     } catch {
@@ -164,12 +166,12 @@ export function MissionScreen({
       setInteractive(null)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [missionId, resetKey])
+  }, [missionId, resetKey, practiceOn])
 
   handleCommandRef.current = (evt: CommandEvent) => {
     const sess = sessRef.current
     if (!sess) return
-    const outcome = game.recordCommand(eff, sess, evt)
+    const outcome = game.recordCommand(eff, sess, evt, { practice: practiceOn })
     if (outcome.stepsJustCompleted > 0) {
       setStepsDone(outcome.stepsDone)
       setStepPulse((p) => p + 1)
