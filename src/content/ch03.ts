@@ -233,7 +233,7 @@ const CHAPTER_3: Chapter = {
         'The log is ~/log.txt. Count the unique lines and save that number into ~/count.txt.',
       ],
       briefing: [
-        'YOUR GOAL: a file ~/count.txt containing the NUMBER of unique log lines (the log has 4 unique events).',
+        'YOUR GOAL: a file ~/count.txt containing the NUMBER of unique log lines (the log has 3 unique events).',
         'Recipe: sort the log | uniq | count with wc -l | write the result with >.',
       ],
       seed: {
