@@ -92,6 +92,14 @@ Moving to a new device or browser? **⚙️ Settings → ⬇ Download save**, th
 Incognito/private mode, clearing site data, and switching browsers without
 exporting — grab the file first if you care.
 
+## License
+
+AGPL-3.0 — chosen on purpose: anyone may use, learn from, fork, and improve
+TakoShell, but any modified version (including one hosted on the web) must
+share its source under the same license. **Players are completely unaffected** —
+playing costs nothing and always will. Contributors agree their improvements
+ship under AGPL-3.0 too. (Relicensed from MIT in Dec 2026.)
+
 ## Engineering notes
 
 - Stack: TypeScript + React + Vite, xterm.js as the terminal view; the Linux

@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "TakoShell - learn Linux by doing it, in a game-like browser sandbox",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
