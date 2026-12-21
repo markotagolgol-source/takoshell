@@ -5,6 +5,10 @@ runs entirely in your browser. You are **Tako**, a curious octopus washed
 ashore on Shell Island: type real commands in a safe sandboxed terminal, beat
 missions, earn XP, keep a streak. No account, no install, no paywall.
 
+**▶ Play now: [markotagolgol-source.github.io/takoshell](https://markotagolgol-source.github.io/takoshell/)** —
+works on Windows, macOS, Linux, and phones. Nothing to install; the whole Linux
+is simulated in the page.
+
 > Status: **two courses shipped** — 16 chapters, 68 missions, all playable:
 >
 > 🐧 **Linux Basics** (8 chapters, 35 missions): First Contact → Files & Finds → Pipes & Greps →
