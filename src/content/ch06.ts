@@ -133,11 +133,11 @@ const CHAPTER_6: Chapter = {
           text: 'List your background jobs. Type:',
           cmd: 'jobs',
           teach:
-            'jobs shows YOUR background jobs for this session with their job numbers. [1]+ Running means it is still going. Background jobs are per-session — a new terminal would not see this one.',
-          expect: '[1]  Running    sleep 30',
+            'jobs shows YOUR background jobs for this session with their job numbers. [1]+ Running means it is still going. Background jobs are per-session — a new terminal would not see this one. If it says Done instead, your 30 seconds ran out while you were reading — start a fresh timer (sleep 30 &) and run jobs again to catch it in the act.',
+          expect: '[1]  Running    sleep 30   (says Done if your 30 seconds already ran out)',
           check: all(
             { kind: 'cmdRan', pattern: '^jobs\\s*$' },
-            { kind: 'outputMatches', pattern: 'Running' },
+            { kind: 'outputMatches', pattern: '^\\[\\d+\\]\\s+(Running|Done)\\s+sleep' },
           ),
         }),
         g({
@@ -146,7 +146,7 @@ const CHAPTER_6: Chapter = {
           cmd: 'kill %1',
           teach:
             'kill %1 targets JOB number 1 (the percent means "by job number"); kill 1234 would target the same job by PID. Terminated jobs are gone — no goodbye, very Unix.',
-          expect: '(silence — run jobs again and it is gone)',
+          expect: 'run jobs again: it says Killed (or Done if the timer beat you to it) — the sleepy job is finished either way',
           note: 'Ctrl+C does the same thing to the FOREGROUND job you are watching.',
           check: { kind: 'cmdRan', pattern: '^kill\\s+%1\\s*$' },
         }),
