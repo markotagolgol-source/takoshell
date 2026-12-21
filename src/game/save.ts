@@ -17,6 +17,8 @@ export interface MissionSave {
   /** which exercise variant the vm snapshot was captured under — a practice
    * sandbox must never restore into the lesson exercise (different seed data) */
   vmVariant?: 'lesson' | 'practice'
+  /** legacy boolean tag for the same thing (superseded by vmVariant) */
+  vmPractice?: boolean
   completedAt?: number
 }
 
@@ -28,6 +30,20 @@ export interface SaveData {
   lastPlayDay: string | null
   missions: Record<string, MissionSave>
   badges: string[]
+}
+
+/**
+ * May this mission's saved sandbox snapshot be restored right now? A snapshot
+ * is only valid in the exercise mode it was taken in — practice runs swap the
+ * seed/steps/goal, so restoring one into the lesson (or vice versa) leaves the
+ * learner with a story that doesn't match the files on disk.
+ * (vmVariant is the canonical tag; a legacy boolean vmPractice is honored too.)
+ */
+export function snapshotMatchesMode(ms: MissionSave | undefined, practiceOn: boolean): boolean {
+  if (!ms?.vm) return false
+  const tag =
+    ms.vmVariant ?? (ms.vmPractice === undefined ? 'lesson' : ms.vmPractice ? 'practice' : 'lesson')
+  return tag === (practiceOn ? 'practice' : 'lesson')
 }
 
 export function defaultSave(): SaveData {

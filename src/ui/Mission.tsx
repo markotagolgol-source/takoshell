@@ -5,7 +5,7 @@ import { useGame } from '../game/GameContext'
 import { baseFs } from '../engine/basefs'
 import { InteractiveShell, ModeInfo } from '../engine/interactive'
 import { CommandEvent, ShellSession } from '../engine/shell'
-import { missionSave } from '../game/save'
+import { missionSave, snapshotMatchesMode } from '../game/save'
 import { TerminalPane } from './Terminal'
 import { TermText } from './TermText'
 import { BADGES } from '../game/progression'
@@ -114,10 +114,8 @@ export function MissionScreen({
       // A snapshot captured during a practice run holds the practice seed data;
       // every mount starts in lesson mode, so restoring it would pair the
       // lesson goal with the practice sandbox. Practice snapshots never resume.
-      const snapshot =
-        game.save.missions[missionId]?.vmVariant === 'practice'
-          ? undefined
-          : game.save.missions[missionId]?.vm
+      const ms = game.save.missions[missionId]
+      const snapshot = snapshotMatchesMode(ms, false) ? ms?.vm : undefined
       if (snapshot) {
         sess = ShellSession.restoreState(snapshot)
         restored = true
