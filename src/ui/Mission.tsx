@@ -7,6 +7,7 @@ import { InteractiveShell, ModeInfo } from '../engine/interactive'
 import { CommandEvent, ShellSession } from '../engine/shell'
 import { missionSave } from '../game/save'
 import { TerminalPane } from './Terminal'
+import { TermText } from './TermText'
 import { BADGES } from '../game/progression'
 
 export function MissionScreen({
@@ -309,7 +310,7 @@ export function MissionScreen({
                   <div key={s.id} className={`step ${state}${viewing ? ' viewing' : ''}`} data-testid={`step-${i}`}>
                     <span className="step-marker">{i < stepsDone ? '✓' : i + 1}</span>
                     <span className="step-text">
-                      {s.text}
+                      <TermText text={s.text} />
                       {s.command && viewing && i <= stepsDone && (
                         <span className="step-teach">
                           <code
@@ -321,14 +322,22 @@ export function MissionScreen({
                           >
                             {s.command}
                           </code>
-                          {s.teach && <span className="step-teach-text">{s.teach}</span>}
+                          {s.teach && (
+                            <span className="step-teach-text">
+                              <TermText text={s.teach} />
+                            </span>
+                          )}
                           {s.expect && (
                             <span className="step-expect">
                               <span className="dim step-expect-label">You should see:</span>
                               <code className="step-expect-out">{s.expect}</code>
                             </span>
                           )}
-                          {s.note && <span className="step-teach-note dim">{s.note}</span>}
+                          {s.note && (
+                            <span className="step-teach-note dim">
+                              <TermText text={s.note} />
+                            </span>
+                          )}
                         </span>
                       )}
                     </span>
