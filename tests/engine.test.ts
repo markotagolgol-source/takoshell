@@ -471,3 +471,19 @@ describe('Wildcards rename accepts any new name (regression: Marko l-a.txt)', ()
     expect(evalCheck(STEPS[0].check, { sess, evt: e })).toBe(true)
   })
 })
+
+describe('id resolves group GIDs from /etc/group', () => {
+  it('shows 27(sudo) — the real Ubuntu GID and the same number cat /etc/group prints', async () => {
+    const sess = makeSess()
+    const out = await run(sess, 'id')
+    expect(out).toBe('uid=1000(tako) gid=1000(tako) groups=1000(tako),27(sudo)\n')
+    // agreement with the sandbox's own /etc/group is the invariant
+    const etc = await run(sess, 'grep sudo /etc/group | cut -d: -f3')
+    expect(out).toContain(`,${etc.trim()}(sudo)`)
+  })
+
+  it('groups still prints bare names', async () => {
+    const sess = makeSess()
+    expect(await run(sess, 'groups')).toBe('tako sudo\n')
+  })
+})

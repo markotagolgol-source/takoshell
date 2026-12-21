@@ -891,18 +891,25 @@ const id: CmdDef = {
       err(ctx, `id: '${name}': no such user\n`)
       return 1
     }
-    const groups = u.groups.map((g) => `${gidx(g)}(${g})`).join(',')
+    const groups = u.groups.map((g) => `${gidx(ctx, g)}(${g})`).join(',')
     out(ctx, `uid=${u.uid}(${name}) gid=${u.gid}(${name}) groups=${groups}\n`)
     return 0
   },
 }
 
-function gidx(g: string): number {
-  let i = 1000
-  for (const [name, u] of Object.entries(USERS)) {
-    if (name === g) return u.gid
+/** Resolve a group's GID from /etc/group — the SAME file `cat /etc/group`
+ * shows, so `id` never disagrees with the sandbox it runs in (sudo is 27 on
+ * real Ubuntu, and our /etc/group says so too). Groups outside /etc/group
+ * (mission-invented) keep the old shape-guess. */
+function gidx(ctx: CmdCtx, g: string): number {
+  const etc = S(ctx).fs.tryGet('/etc/group', ctx.io.user)
+  if (etc && etc.kind === 'file') {
+    for (const line of etc.content.split('\n')) {
+      const m = /^([a-z_-]+):x:(\d+):/.exec(line)
+      if (m && m[1] === g) return parseInt(m[2], 10)
+    }
   }
-  return i + g.length
+  return USERS[g]?.gid ?? 1000 + g.length
 }
 
 const groups: CmdDef = {
