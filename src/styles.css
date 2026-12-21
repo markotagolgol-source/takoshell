@@ -755,12 +755,20 @@ pre.solution {
   overflow: hidden;
   position: relative;
   min-height: 0;
+  /* the inset lives HERE, not on .terminal-pane: FitAddon measures the pane's
+     computed height without subtracting parent padding, so pane padding made
+     it propose one row more than fits and nano's bottom status line clipped */
+  padding: 10px 12px;
+  /* column flex so the mode banner takes its own row instead of floating
+     over the terminal's first lines (nano/vim draw header text there) */
+  display: flex;
+  flex-direction: column;
 }
 
 .terminal-pane {
-  position: absolute;
-  inset: 0;
-  padding: 10px 12px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 .terminal-pane .xterm {
@@ -768,11 +776,10 @@ pre.solution {
 }
 
 .mode-banner {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
+  position: static;
+  flex-shrink: 0;
+  align-self: center;
+  margin: 10px 10px 0;
   display: flex;
   align-items: center;
   gap: 10px;

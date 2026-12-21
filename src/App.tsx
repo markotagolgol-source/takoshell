@@ -37,6 +37,7 @@ function Shell() {
         <MapScreen onOpenMission={(id) => setRoute({ screen: 'mission', missionId: id })} />
       ) : (
         <MissionScreen
+          key={route.missionId}
           missionId={route.missionId!}
           onBack={() => setRoute({ screen: 'map' })}
           onOpenMission={(id) => setRoute({ screen: 'mission', missionId: id })}

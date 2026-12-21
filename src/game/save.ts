@@ -14,6 +14,9 @@ export interface MissionSave {
   hintsUsed: number
   /** serialized sandbox snapshot for mid-mission resume (JSON) */
   vm?: string
+  /** which exercise variant the vm snapshot was captured under — a practice
+   * sandbox must never restore into the lesson exercise (different seed data) */
+  vmVariant?: 'lesson' | 'practice'
   completedAt?: number
 }
 

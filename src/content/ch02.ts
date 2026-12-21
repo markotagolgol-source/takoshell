@@ -194,7 +194,7 @@ const CHAPTER_2: Chapter = {
           cmd: 'find . -name "*.txt"',
           teach:
             'find walks a tree and prints everything matching. . means "start here", -name matches filenames. The quotes matter: they stop the shell from expanding * before find sees it.',
-          expect: 'a list: ./scroll.txt, ./notes/idea.txt, ./notes/todo.txt … every .txt, at any depth',
+          expect: 'a list: ./notes/idea.txt, ./notes/todo.txt — every .txt, at any depth',
           check: all(
             { kind: 'cmdRan', pattern: '^find\\s+\\.\\s+-name\\s+"\\*\\.txt"\\s*$' },
             { kind: 'outputMatches', pattern: 'notes/idea\\.txt|notes/todo\\.txt' },

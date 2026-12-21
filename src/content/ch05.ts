@@ -50,8 +50,8 @@ const CHAPTER_5: Chapter = {
           cmd: 'ls -l ~',
           teach:
             'The first column is the permission sign, e.g. -rw-r--r-- : position 1 is the type (- file, d directory), then three trios: owner (rw-), group (r--), everyone else (r--). Read = r, write = w, execute/run = x.',
-          expect: 'a line like: -rw-r--r-- 1 tako tako 220 <date> scroll.txt',
-          note: 'So scroll.txt: you may read+write; your group may read; everyone else may read. Nobody may execute it.',
+          expect: 'a line like: -rw-r--r-- 1 tako tako 24 <date> notes.txt',
+          note: 'So notes.txt: you may read+write; your group may read; everyone else may read. Nobody may execute it.',
           check: all(
             { kind: 'cmdRan', pattern: '^ls\\s+-l\\s+.*$' },
             { kind: 'outputMatches', pattern: '^-rw-r--r--' },

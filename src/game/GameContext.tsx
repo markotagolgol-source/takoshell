@@ -30,6 +30,9 @@ export interface CommandOutcome {
   stepsDone: number
   missionCompleted: boolean
   stepsJustCompleted: number
+  /** the win condition was satisfied while the save ALREADY said done (a
+   * replay) — no XP twice, but the UI should still acknowledge the swing */
+  replayGoalMet: boolean
 }
 
 interface GameContextValue {
@@ -40,7 +43,12 @@ interface GameContextValue {
   start: () => void
   awardBadge: (id: string, silent?: boolean) => void
   revealHint: (missionId: string) => void
-  recordCommand: (mission: Mission, sess: ShellSession, evt: CommandEvent) => CommandOutcome
+  recordCommand: (
+    mission: Mission,
+    sess: ShellSession,
+    evt: CommandEvent,
+    variant?: 'lesson' | 'practice',
+  ) => CommandOutcome
   /** freshSteps forces progress to 0 even for done missions (practice runs) */
   resetMission: (missionId: string, opts?: { freshSteps?: boolean }) => void
   /**
@@ -162,7 +170,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   )
 
   const recordCommand = useCallback(
-    (mission: Mission, sess: ShellSession, evt: CommandEvent): CommandOutcome => {
+    (mission: Mission, sess: ShellSession, evt: CommandEvent, variant: 'lesson' | 'practice' = 'lesson'): CommandOutcome => {
       const cur = saveRef.current
       const ms = missionSave(cur, mission.id)
       const ctx = { sess, evt }
@@ -195,6 +203,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
             stepsDone,
             status: nowDone ? 'done' : 'in-progress',
             vm: sess.serializeState(),
+            vmVariant: variant,
             completedAt: nowDone ? ms.completedAt ?? Date.now() : undefined,
           } satisfies MissionSave,
         },
@@ -219,6 +228,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
         stepsDone,
         missionCompleted: nowDone && !wasDone,
         stepsJustCompleted,
+        replayGoalMet:
+          wasDone && !mission.steps && !!mission.goal && goalDone && variant === 'lesson',
       }
     },
     [awardBadge, commit, grantCompletionRewards],

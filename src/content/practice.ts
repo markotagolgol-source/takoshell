@@ -543,17 +543,17 @@ export const PRACTICE: Record<string, MissionPractice> = {
       }),
       g({
         id: 'p3',
-        text: 'New combo — slice the user database AND take only the first 3. Type:',
-        cmd: 'cut -d: -f1 /etc/passwd | head -n 3',
-        teach: 'Pipelines stack: cut slices fields, head trims the list. Chain tools until the answer fits on one screen.',
-        expect: 'root, daemon, www-data',
+        text: 'Last exercise — the host renamed itself. Commit that too. Type:',
+        cmd: "sed -i 's/host=reef/host=lagoon/' settings.txt",
+        teach: 'Same rhythm, new pair: aim OLD and NEW, -i commits. sed rewrites any text — configs, logs, lists.',
+        expect: '(silence — cat settings.txt shows host=lagoon)',
         check: all(
-          { kind: 'cmdRan', pattern: '^cut\\s+-d:\\s+-f1\\s+/etc/passwd\\s*\\|\\s*head\\s+-n\\s+3\\s*$' },
-          { kind: 'outputMatches', pattern: '^root$' },
+          { kind: 'cmdRan', pattern: "^sed\\s+-i\\s+'s/host=reef/host=lagoon/'\\s+settings\\.txt\\s*$" },
+          { kind: 'fileContains', path: '/home/tako/settings.txt', pattern: 'host=lagoon' },
         ),
       }),
     ],
-    solution: ["sed 's/dark/light/' settings.txt", "sed -i 's/dark/light/g' settings.txt", 'cut -d: -f1 /etc/passwd | head -n 3'],
+    solution: ["sed 's/dark/light/' settings.txt", "sed -i 's/dark/light/g' settings.txt", "sed -i 's/host=reef/host=lagoon/' settings.txt"],
   },
 
   'ch3.m5': {

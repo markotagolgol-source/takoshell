@@ -65,7 +65,13 @@ export function TerminalPane({
     interactive.onModeChange = (m) => {
       modeRef.current = m
       onModeChange?.(m)
+      // the mode banner mounts/unmounts and reshapes the pane — refit a frame
+      // later so term.rows tracks the new height (stale rows overflow the pane
+      // and the wrap's overflow:hidden clips nano's bottom status line)
+      requestAnimationFrame(() => onResize())
     }
+    // late font load changes the cell height mid-session — refit once settled
+    document.fonts?.ready?.then(() => onResize()).catch(() => {})
     onReady?.({ focus: () => term.focus() })
 
     // While a full-screen mode (manual/editor/top) is open, keystrokes ANYWHERE

@@ -135,21 +135,23 @@ export class NanoApp implements App {
   }
 
   render(): string {
-    const rows = Math.max(6, this.sess.rows - 4)
+    // screen budget: 1 header + `rows` buffer lines + 1 hints + 1 status.
+    // The joined screen must NEVER end in a newline — a trailing \r\n scrolls
+    // the whole TUI one line up and the header/text drift out of view.
+    const rows = Math.max(1, this.sess.rows - 3)
     if (this.cy < this.scroll) this.scroll = this.cy
     if (this.cy >= this.scroll + rows) this.scroll = this.cy - rows + 1
-    const header = `  GNU nano (TakoShell edition) — ${this.path}${this.modified ? '  [modified]' : ''}  \r\n`
-    const body = this.lines
+    const header = `  GNU nano (TakoShell edition) — ${this.path}${this.modified ? '  [modified]' : ''}`
+    const shown = this.lines
       .slice(this.scroll, this.scroll + rows)
       .map((l) => l || '')
-      .join('\r\n') + '\r\n'
-    const pad = '\r\n'.repeat(Math.max(0, rows - Math.min(rows, this.lines.length - this.scroll)))
-    const hints = '\r\n\x1b[2m^O Write Out   ^X Exit   (arrows move, Enter newline)\x1b[0m\r\n'
-    const status = this.status ? `\x1b[1;33m${this.status}\x1b[0m\r\n` : '\r\n'
+    const pad = new Array<string>(Math.max(0, rows - shown.length)).fill('')
+    const hints = '\x1b[2m^O Write Out   ^X Exit   (arrows move, Enter newline)\x1b[0m'
+    const status = this.status ? `\x1b[1;33m${this.status}\x1b[0m` : ''
     const viewRow = this.cy - this.scroll
-    const label = this.asking === 'save' ? '' : ''
-    void label
-    return paint(this.sess, header + body + pad + hints + status, viewRow + 1, this.cx + 1)
+    const screen = [header, ...shown, ...pad, hints, status].join('\r\n')
+    // buffer line k sits at screen row k+2 (header above it), 1-indexed cols
+    return paint(this.sess, screen, viewRow + 1, this.cx)
   }
 }
 
@@ -326,24 +328,26 @@ export class VimApp implements App {
   }
 
   render(): string {
-    const rows = Math.max(6, this.sess.rows - 5)
+    // screen budget: `rows` guttered buffer lines + 1 mode line + 1 hints line
+    // + 1 status/cmdline line. No trailing newline — see NanoApp.render.
+    const rows = Math.max(1, this.sess.rows - 3)
     if (this.cy < this.scroll) this.scroll = this.cy
     if (this.cy >= this.scroll + rows) this.scroll = this.cy - rows + 1
     const gutter = (i: number) => `${String(i + 1).padStart(3)}  `
-    const body = this.lines
+    const shown = this.lines
       .slice(this.scroll, this.scroll + rows)
       .map((l, i) => gutter(this.scroll + i) + (l || ''))
-      .join('\r\n') + '\r\n'
-    const pad = '\r\n'.repeat(Math.max(0, rows - Math.min(rows, this.lines.length - this.scroll)))
+    const pad = new Array<string>(Math.max(0, rows - shown.length)).fill('')
     const modeLabel = this.mode === 'insert' ? '\x1b[1;32m-- INSERT --\x1b[0m' : '\x1b[1;36m-- NORMAL --\x1b[0m'
-    const status =
-      `\r\n${modeLabel}  "${this.path}"${this.modified ? ' [+]' : ''}${this.everSaved ? '' : '  [not saved yet]'}\r\n` +
-      `\x1b[2mi: type   Esc: command   :wq write & quit   :q! bail out\x1b[0m\r\n` +
-      (this.status ? `\x1b[1;33m${this.status}\x1b[0m\r\n` : '\r\n') +
-      (this.cmdline !== null ? `\x1b[1m${this.cmdline}\x1b[0m` : '')
+    const statusLine =
+      `${modeLabel}  "${this.path}"${this.modified ? ' [+]' : ''}${this.everSaved ? '' : '  [not saved yet]'}` +
+      (this.cmdline !== null ? `  \x1b[1m${this.cmdline}\x1b[0m` : '')
+    const hintsLine = '\x1b[2mi: type   Esc: command   :wq write & quit   :q! bail out\x1b[0m'
+    const msgLine = this.status ? `\x1b[1;33m${this.status}\x1b[0m` : ''
     const viewRow = this.cy - this.scroll
-    const col = this.mode === 'insert' ? this.cx : this.cx + 1
-    return paint(this.sess, body + pad + status, viewRow + 1, gutter(this.cy).length + col)
+    const screen = [...shown, ...pad, statusLine, hintsLine, msgLine].join('\r\n')
+    // no header: buffer line k sits at screen row k+1
+    return paint(this.sess, screen, viewRow, gutter(this.cy).length + this.cx)
   }
 }
 

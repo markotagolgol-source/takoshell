@@ -179,7 +179,10 @@ const CHAPTER_3: Chapter = {
       briefing: [
         'sed is find-and-replace for the terminal. One command rewrites text across a whole file — no editor needed. Today you migrate a server config to a new port.',
       ],
-      seed: { 'config.txt': 'host=localhost\nport=8080\ndebug=no\n' },
+      seed: {
+        'config.txt': 'host=localhost\nport=8080\ndebug=no\n',
+        'config.staging.txt': 'host=localhost\nport=8080\ndebug=no\n',
+      },
       steps: [
         g({
           id: 's1',
@@ -209,14 +212,15 @@ const CHAPTER_3: Chapter = {
         }),
         g({
           id: 's3',
-          text: 'Slice a column out of the user database. Type:',
-          cmd: 'cut -d: -f1 /etc/passwd',
+          text: 'Your turn — the staging copy needs the same fix. Type:',
+          cmd: "sed -i 's/8080/9090/g' config.staging.txt",
           teach:
-            'cut slices lines into fields. -d: splits on colons; -f1 keeps field 1. /etc/passwd is THE user database of every Linux machine — and now you can read it.',
-          expect: 'root, daemon, www-data, tako — every username on the machine',
+            'No new syntax: the same command, aimed at a different file. That is the real payoff of find-and-replace — an edit that takes one line here takes one line on a hundred machines too.',
+          expect: '(silence — cat config.staging.txt now shows port=9090)',
+          note: "Preview first if you like: sed 's/8080/9090/' config.staging.txt — same rhythm as step 1.",
           check: all(
-            { kind: 'cmdRan', pattern: '^cut\\s+-d:\\s+-f1\\s+/etc/passwd\\s*$' },
-            { kind: 'outputMatches', pattern: '^tako$' },
+            { kind: 'cmdRan', pattern: "^sed\\s+-i\\s+'s/8080/9090/g'\\s+config\\.staging\\.txt\\s*$" },
+            { kind: 'fileContains', path: '/home/tako/config.staging.txt', pattern: 'port=9090' },
           ),
         }),
       ],
@@ -233,7 +237,7 @@ const CHAPTER_3: Chapter = {
         'The log is ~/log.txt. Count the unique lines and save that number into ~/count.txt.',
       ],
       briefing: [
-        'YOUR GOAL: a file ~/count.txt containing the NUMBER of unique log lines (the log has 4 unique events).',
+        'YOUR GOAL: a file ~/count.txt containing the NUMBER of unique log lines (the log has 3 unique events).',
         'Recipe: sort the log | uniq | count with wc -l | write the result with >.',
       ],
       seed: {

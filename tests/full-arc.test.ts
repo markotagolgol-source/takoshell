@@ -29,7 +29,7 @@ const GOLDEN: Record<string, string[]> = {
   'ch3.m1': ['cat app.log', 'grep ERROR app.log', 'grep ERROR app.log | wc -l', 'head -n 3 app.log', 'tail -n 3 app.log'],
   'ch3.m2': ['grep FAIL access.log | cut -d= -f2'],
   'ch3.m3': ['sort votes.txt', 'sort votes.txt | uniq -c', 'sort votes.txt | uniq -c | sort -nr'],
-  'ch3.m4': ["sed 's/8080/9090/' config.txt", "sed -i 's/8080/9090/g' config.txt", 'cut -d: -f1 /etc/passwd'],
+  'ch3.m4': ["sed 's/8080/9090/' config.txt", "sed -i 's/8080/9090/g' config.txt", "sed -i 's/8080/9090/g' config.staging.txt"],
   'ch3.m5': ['sort log.txt | uniq | wc -l > count.txt'],
   // ---- ch4 Editors Guild (nano/vim are stubs headlessly; the FILES matter) ----
   'ch4.m1': ['nano todo.txt', 'echo "learn the shell" > todo.txt', 'cat todo.txt'],

@@ -88,7 +88,7 @@ const CHAPTER_1: Chapter = {
           cmd: 'ls',
           teach:
             'ls lists the contents of the current directory — the files and folders around you. You will type ls thousands of times in your life. It is the look-around command.',
-          expect: 'Documents  Downloads  Music  Pictures  scroll.txt  message_in_bottle.txt',
+          expect: 'Documents  Downloads  Music  Pictures  message_in_bottle.txt  scroll.txt',
           note: 'Later, ls -a reveals hidden files whose names start with a dot.',
           check: { kind: 'cmdRan', pattern: '^ls( +-\\w+)*\\s*$' },
         }),

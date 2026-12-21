@@ -42,6 +42,8 @@ export function MissionScreen({
   const celebrateTimer = useRef<number | null>(null)
   const awaitingCelebration = useRef(false)
   const celebrationScheduled = useRef(false)
+  // replays say it ONCE per visit — every later satisfying command stays quiet
+  const replayNotedRef = useRef(false)
 
   // THE PROOF COMES FIRST (Marko's law): after the final step, give the learner
   // time to see the result and run a confirmation command (pwd!) — the
@@ -108,7 +110,13 @@ export function MissionScreen({
     let sess: ShellSession
     let restored = false
     try {
-      const snapshot = game.save.missions[missionId]?.vm
+      // A snapshot captured during a practice run holds the practice seed data;
+      // every mount starts in lesson mode, so restoring it would pair the
+      // lesson goal with the practice sandbox. Practice snapshots never resume.
+      const snapshot =
+        game.save.missions[missionId]?.vmVariant === 'practice'
+          ? undefined
+          : game.save.missions[missionId]?.vm
       if (snapshot) {
         sess = ShellSession.restoreState(snapshot)
         restored = true
@@ -159,6 +167,7 @@ export function MissionScreen({
       if (celebrateTimer.current) clearTimeout(celebrateTimer.current)
       celebrationScheduled.current = false
       awaitingCelebration.current = false
+      replayNotedRef.current = false
       onCompleteVisible?.(false)
       sessRef.current = null
       setInteractive(null)
@@ -169,7 +178,15 @@ export function MissionScreen({
   handleCommandRef.current = (evt: CommandEvent) => {
     const sess = sessRef.current
     if (!sess) return
-    const outcome = game.recordCommand(eff, sess, evt)
+    const outcome = game.recordCommand(eff, sess, evt, practiceOn ? 'practice' : 'lesson')
+    if (outcome.replayGoalMet && !replayNotedRef.current) {
+      replayNotedRef.current = true
+      game.pushToast(
+        'info',
+        `${mission.emoji} Solved again — all glory, no XP twice`,
+        'This mission was already completed; its reward is banked.',
+      )
+    }
     if (outcome.stepsJustCompleted > 0) {
       setStepsDone(outcome.stepsDone)
       setStepPulse((p) => p + 1)
@@ -337,6 +354,9 @@ export function MissionScreen({
             <div className="goal card">
               <h3>🎯 Goal</h3>
               <p>{eff.goal.text}</p>
+              {effDone && (
+                <p className="dim replay-note">Completed — replay freely, no XP twice, all glory twice.</p>
+              )}
             </div>
           )}
 

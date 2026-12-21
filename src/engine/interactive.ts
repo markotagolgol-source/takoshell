@@ -136,6 +136,9 @@ export class InteractiveShell {
     this.sess.cols = cols
     this.sess.rows = rows
     if (this.mode === 'pager') this.renderPager()
+    // a full-screen app drawn for the old size must re-fit too (e.g. the mode
+    // banner appears, the pane shrinks, and nano would keep the stale layout)
+    else if (this.app) this.emit(this.app.render())
   }
 
   private showPrompt() {
@@ -168,6 +171,7 @@ export class InteractiveShell {
     if (this.app) {
       this.app.feed(data)
       if (this.app.done) this.closeApp()
+      else this.emit(this.app.render()) // echo: repaint the editor after every key
       return
     }
     if (this.mode === 'pager') return this.feedPager(data)
@@ -477,7 +481,14 @@ export class InteractiveShell {
     // full-screen apps: nano / vim / top
     if (firstWord === 'nano' || firstWord === 'vim' || firstWord === 'vi' || firstWord === 'top') {
       const arg = literalArg(ast, 1)
+      // report the LAUNCH like man does — mission checks (cmdRan nano FILE)
+      // must tick while the editor is on screen, not only after it closes
+      const reportLaunch = () => {
+        if (combined.trim() !== '') this.sess.history.push(combined)
+        this.opts.onCommand?.({ line: combined, rc: 0, stdout: '', stderr: '' })
+      }
       if (firstWord === 'top') {
+        reportLaunch()
         this.openApp(new TopApp(this.sess), 'top', 'top')
         this.drainQueue()
         return
@@ -499,6 +510,7 @@ export class InteractiveShell {
         }
         const app =
           firstWord === 'nano' ? new NanoApp(this.sess, arg, this.sess.user, content) : new VimApp(this.sess, arg, this.sess.user, content)
+        reportLaunch()
         this.emit('\r\n')
         this.openApp(app, `${firstWord} ${arg}`, firstWord === 'nano' ? 'nano' : 'vim')
         this.drainQueue()
@@ -607,11 +619,15 @@ export class InteractiveShell {
   }
 
   private closeApp() {
+    // an app may report a different closer line than its opener (top quits
+    // with `q`) — checks like cmdRan ^q need THAT line, not the launch line
+    const quitLine = (this.app as { exitCommand?: string } | null)?.exitCommand
     this.app = null
     this.notifyMode('shell')
     // report the app's command so mission checks (cmdRan nano FILE, etc.) fire
-    if (this.appExitLine) {
-      this.opts.onCommand?.({ line: this.appExitLine, rc: 0, stdout: '', stderr: '' })
+    const report = quitLine ?? this.appExitLine
+    if (report) {
+      this.opts.onCommand?.({ line: report, rc: 0, stdout: '', stderr: '' })
       this.appExitLine = null
     }
     if (this.sess.exitRequested) {

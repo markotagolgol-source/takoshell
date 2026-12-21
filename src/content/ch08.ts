@@ -82,7 +82,7 @@ const CHAPTER_8: Chapter = {
       steps: [
         g({
           id: 's1',
-          text: 'Create greet.sh with these EXACT three lines inside nano, save, exit:',
+          text: 'Create greet.sh with these EXACT two lines inside nano, save, exit:',
           cmd: 'NAME=${1:-friend}   /   echo "hello, $NAME"',
           teach:
             'Line 1: NAME = the first argument ($1), or "friend" if none was given (that is what :- means). Line 2: echo prints it. $NAME is a variable — a labeled box holding text.',
@@ -130,7 +130,7 @@ const CHAPTER_8: Chapter = {
       steps: [
         g({
           id: 's1',
-          text: 'Create count.sh with these EXACT five lines, save, exit:',
+          text: 'Create count.sh with these EXACT four lines, save, exit:',
           cmd: 'for fruit in apple pear mango   /   do   /   echo "fruit: $fruit"   /   done',
           teach:
             'for ITEM in LIST … do … done repeats the block once per item, with $fruit holding the current one. do and done bracket the repeated block — indentation is just for humans.',
