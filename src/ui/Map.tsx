@@ -1,5 +1,5 @@
-import { CHAPTERS, isChapterUnlocked, isMissionUnlocked } from '../content/registry'
-import { Mission } from '../content/types'
+import { CHAPTERS, COURSES, chaptersOf, isChapterUnlocked, isMissionUnlocked } from '../content/registry'
+import { Chapter, Course, Mission } from '../content/types'
 import { useGame } from '../game/GameContext'
 import { levelForXp, nextLevelFor } from '../game/progression'
 import { missionSave } from '../game/save'
@@ -14,6 +14,36 @@ const TYPE_LABEL: Record<Mission['type'], { label: string; emoji: string }> = {
   playground: { label: 'playground', emoji: '🏖️' },
 }
 
+interface CourseStats {
+  chapters: Chapter[]
+  done: number
+  total: number
+  /** the mission the course's own Start/Continue button opens */
+  next?: Mission
+}
+
+function courseStats(course: Course, save: ReturnType<typeof useGame>['save']): CourseStats {
+  const chapters = chaptersOf(course.id)
+  const missions = chapters.flatMap((c) => c.missions)
+  const done = missions.filter((m) => save.missions[m.id]?.status === 'done').length
+  const next = missions.find((m) => isMissionUnlocked(save, m.id) && save.missions[m.id]?.status !== 'done')
+  return { chapters, done, total: missions.length, next }
+}
+
+type CourseStatus = 'fresh' | 'playing' | 'done'
+
+function courseStatus(s: CourseStats): CourseStatus {
+  if (s.done === 0) return 'fresh'
+  if (s.done >= s.total) return 'done'
+  return 'playing'
+}
+
+const STATUS_TEXT: Record<CourseStatus, string> = {
+  fresh: 'Not started',
+  playing: 'In progress',
+  done: 'Completed',
+}
+
 export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => void }) {
   const { save } = useGame()
   const [showSettings, setShowSettings] = useState(false)
@@ -26,6 +56,10 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
     const ms = save.missions[m.id]
     return isMissionUnlocked(save, m.id) && ms?.status !== 'done'
   })
+
+  const scrollToCourse = (courseId: string) => {
+    document.getElementById(`course-${courseId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <div className="map-screen">
@@ -63,72 +97,142 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
         </div>
       </header>
 
-      <main className="map-body">
-        {firstOpen && (
-          <button className="continue-card" onClick={() => onOpenMission(firstOpen.id)}>
-            <span className="continue-label dim">Continue your journey</span>
-            <span className="continue-title">
-              {firstOpen.emoji} {firstOpen.title}
-            </span>
-            <span className="continue-arrow">▶</span>
-          </button>
-        )}
-
-        {CHAPTERS.map((chapter) => (
-          <section className="chapter" key={chapter.id}>
-            <div className="chapter-head">
-              <span className="chapter-emoji">{chapter.emoji}</span>
-              <div>
-                <h2>{chapter.title}</h2>
-                <p className="dim">{chapter.blurb}</p>
-              </div>
-            </div>
-            <div className="mission-list">
-              {chapter.missions.map((m) => {
-                const ms = missionSave(save, m.id)
-                const unlocked = isChapterUnlocked(save, CHAPTERS.indexOf(chapter)) && isMissionUnlocked(save, m.id)
-                const done = ms.status === 'done'
-                return (
-                  <button
-                    key={m.id}
-                    className={`mission-node ${done ? 'done' : ''} ${unlocked ? '' : 'locked'}`}
-                    onClick={() => unlocked && onOpenMission(m.id)}
-                    disabled={!unlocked}
-                  >
-                    <span className="mission-status">{done ? '✅' : unlocked ? '▶️' : '🔒'}</span>
-                    <span className="mission-emoji">{m.emoji}</span>
-                    <span className="mission-name">{m.title}</span>
-                    <span className="mission-type">
-                      {TYPE_LABEL[m.type].emoji} {TYPE_LABEL[m.type].label}
-                    </span>
-                    <span className="mission-xp">{m.xp} XP</span>
-                  </button>
-                )
-              })}
-              {(chapter.planned ?? []).map((title) => (
-                <div className="mission-node planned" key={title}>
-                  <span className="mission-status">🌫️</span>
-                  <span className="mission-emoji">❔</span>
-                  <span className="mission-name">{title}</span>
-                  <span className="mission-type dim">coming soon</span>
-                  <span className="mission-xp" />
+      <div className="map-body">
+        {/* ---- LEFT: course navigation — start or continue a course ---------- */}
+        <aside className="course-nav" aria-label="Courses">
+          <h3 className="course-nav-title dim">Courses</h3>
+          {COURSES.map((course) => {
+            const stats = courseStats(course, save)
+            const status = courseStatus(stats)
+            const pctDone = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100)
+            return (
+              <div
+                className={`course-card ${status}`}
+                key={course.id}
+                role="button"
+                tabIndex={0}
+                title={STATUS_TEXT[status] + ' — ' + course.title}
+                onClick={() => scrollToCourse(course.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') scrollToCourse(course.id)
+                }}
+              >
+                <div className="course-card-head">
+                  <span className="course-emoji">{course.emoji}</span>
+                  <div className="course-card-name">
+                    <h3>{course.title}</h3>
+                    <p className="dim">
+                      {STATUS_TEXT[status]} · {stats.done}/{stats.total} missions
+                    </p>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </section>
-        ))}
+                <div className="course-bar" title={`${stats.done} of ${stats.total} missions done`}>
+                  <div className="course-bar-fill" style={{ width: `${pctDone}%` }} />
+                </div>
+                {status === 'fresh' && stats.next && (
+                  <button
+                    className="course-action"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onOpenMission(stats.next!.id)
+                    }}
+                  >
+                    ▶ Start course
+                  </button>
+                )}
+                {status === 'playing' && stats.next && (
+                  <button
+                    className="course-action"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onOpenMission(stats.next!.id)
+                    }}
+                  >
+                    ▶ Continue: {stats.next.title}
+                  </button>
+                )}
+                {status === 'done' && <p className="course-complete">✅ Course complete</p>}
+              </div>
+            )
+          })}
+          <div className="course-nav-hint dim">pick a course on the left — chapters live on the right</div>
+        </aside>
 
-        <div className="badges-strip">
-          <h3 className="dim">Badge shelf</h3>
-          <div className="badges-row">
-            {save.badges.length === 0 && <span className="dim">Earn your first badge in Mission 1.</span>}
-            {save.badges.map((b) => {
-              // badge shelf shows earned badges with tooltip
-              return <BadgeChip key={b} id={b} />
-            })}
+        {/* ---- RIGHT: the chapters of both courses, in play order ----------- */}
+        <main className="map-main">
+          {firstOpen && (
+            <button className="continue-card" onClick={() => onOpenMission(firstOpen.id)}>
+              <span className="continue-label dim">Continue your journey</span>
+              <span className="continue-title">
+                {firstOpen.emoji} {firstOpen.title}
+              </span>
+              <span className="continue-arrow">▶</span>
+            </button>
+          )}
+
+          {COURSES.map((course) => {
+            const stats = courseStats(course, save)
+            return (
+              <section className="course" id={`course-${course.id}`} key={course.id}>
+                {stats.chapters.map((chapter) => (
+                  <div className="chapter" key={chapter.id}>
+                    <div className="chapter-head">
+                      <span className="chapter-emoji">{chapter.emoji}</span>
+                      <div>
+                        <h2>{chapter.title}</h2>
+                        <p className="dim">{chapter.blurb}</p>
+                      </div>
+                    </div>
+                    <div className="mission-list">
+                      {chapter.missions.map((m) => {
+                        const ms = missionSave(save, m.id)
+                        const unlocked = isChapterUnlocked(save, CHAPTERS.indexOf(chapter)) && isMissionUnlocked(save, m.id)
+                        const done = ms.status === 'done'
+                        return (
+                          <button
+                            key={m.id}
+                            className={`mission-node ${done ? 'done' : ''} ${unlocked ? '' : 'locked'}`}
+                            onClick={() => unlocked && onOpenMission(m.id)}
+                            disabled={!unlocked}
+                          >
+                            <span className="mission-status">{done ? '✅' : unlocked ? '▶️' : '🔒'}</span>
+                            <span className="mission-emoji">{m.emoji}</span>
+                            <span className="mission-name">{m.title}</span>
+                            <span className="mission-type">
+                              {TYPE_LABEL[m.type].emoji} {TYPE_LABEL[m.type].label}
+                            </span>
+                            <span className="mission-xp">{m.xp} XP</span>
+                          </button>
+                        )
+                      })}
+                      {(chapter.planned ?? []).map((title) => (
+                        <div className="mission-node planned" key={title}>
+                          <span className="mission-status">🌫️</span>
+                          <span className="mission-emoji">❔</span>
+                          <span className="mission-name">{title}</span>
+                          <span className="mission-type dim">coming soon</span>
+                          <span className="mission-xp" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )
+          })}
+
+          <div className="badges-strip">
+            <h3 className="dim">Badge shelf</h3>
+            <div className="badges-row">
+              {save.badges.length === 0 && <span className="dim">Earn your first badge in Mission 1.</span>}
+              {save.badges.map((b) => {
+                // badge shelf shows earned badges with tooltip
+                return <BadgeChip key={b} id={b} />
+              })}
+            </div>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>
   )

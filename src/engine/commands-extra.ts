@@ -274,6 +274,9 @@ export const REPO: Pkg[] = [
   { name: 'htop', desc: 'a nicer top', size: '96 kB' },
   { name: 'jq', desc: 'JSON wrangler', size: '210 kB' },
   { name: 'cmatrix', desc: 'the matrix, in your terminal', size: '34 kB' },
+  { name: 'openssh-server', desc: 'the ssh server — let other machines log in here', size: '1214 kB' },
+  { name: 'nginx', desc: 'the web server — serve your own pages to the world', size: '1 462 kB' },
+  { name: 'fail2ban', desc: 'bans brute-forcers automatically (reads the logs so you sleep)', size: '388 kB' },
 ]
 
 const aptCmd = {
@@ -284,11 +287,23 @@ const aptCmd = {
     const sess = S(ctx)
     const isRoot = ctx.io.user === 'root'
     switch (sub) {
-      case 'update':
+      case 'update': {
+        // fetching the catalog is readable by anyone, but refreshing it writes
+        // /var/lib/apt/lists — system-wide, so it needs root (real apt prints
+        // the Hit: line, then trips over the lock file)
+        if (!isRoot) {
+          out(ctx, 'Hit:1 http://repo.takoshell.local takoshell InRelease\n')
+          err(
+            ctx,
+            'apt: permission denied. The catalog is system-wide — refreshing it needs super powers.\nTry: sudo apt update\n',
+          )
+          return 100
+        }
         out(ctx, 'Hit:1 http://repo.takoshell.local takoshell InRelease\n')
         out(ctx, 'Reading package lists... Done\n')
         out(ctx, 'All packages are up to date. The cow is standing by.\n')
         return 0
+      }
       case 'search': {
         if (!rest[0]) {
           err(ctx, 'apt: search what?\n')
@@ -327,7 +342,41 @@ const aptCmd = {
         out(ctx, `Get:1 http://repo.takoshell.local takoshell/main ${pkg.name} ${pkg.size}\n`)
         out(ctx, `Unpacking ${pkg.name} ...\nSetting up ${pkg.name} ...\n`)
         sess.installedPkgs.push(pkg.name)
+        // services start on install (real Ubuntu behavior): sshd, nginx, fail2ban
+        if (pkg.name === 'openssh-server') {
+          sess.services['sshd'] = { active: true, enabled: true }
+          out(ctx, `Created symlink /etc/systemd/system/multi-user.target.wants/sshd.service\nsshd is now listening on port 22 (verify with ss -tln)\n`)
+        } else if (pkg.name === 'nginx') {
+          sess.services['nginx'] = { active: true, enabled: true }
+          try {
+            sess.fs.mkdir('/var/www/html', { recursive: true, user: 'root' })
+          } catch {
+            /* exists */
+          }
+          sess.fs.createFileDeep('/var/www/html/index.html', '<h1>Welcome to nginx on the island!</h1>\n<p>If you see this page, your web server is working. Now make it yours.</p>\n', 'root')
+          out(ctx, `Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service\n`)
+        } else if (pkg.name === 'fail2ban') {
+          sess.services['fail2ban'] = { active: true, enabled: true }
+          out(ctx, `fail2ban is watching /var/log/auth.log — try: sudo fail2ban-client status sshd\n`)
+        }
         out(ctx, `\nDone. Try typing: ${pkg.name === 'cowsay' ? 'cowsay hello' : pkg.name}\n`)
+        return 0
+      }
+      case 'upgrade': {
+        if (!isRoot) {
+          err(ctx, 'apt: permission denied. Upgrades are system-wide (try sudo)\n')
+          return 100
+        }
+        if (sess.aptUpgraded) {
+          out(ctx, 'Reading package lists... Done\nCalculating upgrade... Done\n0 upgraded, 0 newly installed, 0 to remove — all packages are up to date.\n')
+          return 0
+        }
+        sess.aptUpgraded = true
+        out(ctx, 'Reading package lists... Done\nCalculating upgrade... Done\n')
+        out(ctx, 'The following packages will be upgraded:\n  curl openssl libssl3\n')
+        out(ctx, '3 upgraded, 0 newly installed, 0 to remove.\n')
+        out(ctx, 'Setting up curl (1:7.88.1-10+tako2) ...\nSetting up openssl (3.0.11-1+tako3) ...\nSetting up libssl3 (3.0.11-1+tako2) ...\n')
+        out(ctx, '\nUpdated. On a real server, updates close security holes — this is the chore that keeps your box safe (unattended-upgrades can automate it).\n')
         return 0
       }
       case 'remove': {
@@ -355,7 +404,7 @@ const aptCmd = {
         return 0
       }
       default:
-        err(ctx, 'apt: usage: apt update | search | install | remove | list\n')
+        err(ctx, 'apt: usage: apt update | search | install | remove | upgrade | list\n')
         return 1
     }
   },
@@ -385,50 +434,77 @@ const HOSTS: Record<string, Record<string, string>> = {
 }
 
 const netFail = (ctx: CmdCtx, host: string): number => {
-  err(ctx, `${host}: Name or service not known — this island only knows: ${Object.keys(HOSTS).join(', ')}\n`)
+  err(ctx, `${host}: Name or service not known — this island only knows: ${Object.keys(HOSTS).join(', ')} (or add the name to /etc/hosts)\n`)
   return 1
 }
 
 const pingCmd = {
   brief: 'check that a host is reachable (simulated)',
   run: async (ctx: CmdCtx): Promise<number> => {
-    const host = ctx.argv[1]
+    let host: string | undefined
+    let count = 4
+    const argv = ctx.argv.slice(1)
+    for (let i = 0; i < argv.length; i++) {
+      const a = argv[i]
+      if (a === '-c') count = parseInt(argv[++i] ?? '4', 10) || 4
+      else if (/^-c(\d+)$/.test(a)) count = parseInt(a.slice(2), 10)
+      else if (!a.startsWith('-')) host = a
+    }
     if (!host) {
-      err(ctx, 'ping: usage: ping HOST\n')
+      err(ctx, 'ping: usage: ping [-c COUNT] HOST\n')
       return 1
     }
-    if (!HOSTS[host]) return netFail(ctx, host)
-    out(ctx, `PING ${host} (10.0.0.${host.length}) 56(84) bytes of data.\n`)
+    const { resolveHost } = await import('./commands-netsec')
+    const ip = resolveHost(S(ctx), host)
+    if (ip === null) return netFail(ctx, host)
+    const showIp = ip === 'local' ? '127.0.0.1' : ip
+    out(ctx, `PING ${host} (${showIp}) 56(84) bytes of data.\n`)
     let total = 0
-    for (let i = 1; i <= 4; i++) {
+    const rounds = Math.max(1, Math.min(count, 20))
+    for (let i = 1; i <= rounds; i++) {
       const ms = (8 + Math.floor(Math.random() * 20)) + 0.4
       total += ms
-      out(ctx, `64 bytes from ${host}: icmp_seq=${i} ttl=64 time=${ms.toFixed(1)} ms\n`)
+      out(ctx, `64 bytes from ${host} (${showIp}): icmp_seq=${i} ttl=64 time=${ms.toFixed(1)} ms\n`)
       await new Promise((r) => setTimeout(r, 180))
       if (S(ctx).activeCancel) {
         S(ctx).activeCancel = null
         break
       }
     }
-    out(ctx, `\n--- ${host} ping statistics ---\n4 packets transmitted, 4 received, 0% packet loss\n`)
+    out(ctx, `\n--- ${host} ping statistics ---\n${rounds} packets transmitted, ${rounds} received, 0% packet loss\n`)
     return 0
   },
 }
 
 const curlCmd = {
   brief: 'fetch a page from the (simulated) web',
-  run: (ctx: CmdCtx): number => {
+  run: async (ctx: CmdCtx): Promise<number> => {
     const url = ctx.argv[1]
     if (!url) {
       err(ctx, 'curl: try: curl http://takoshell.io\n')
       return 1
     }
-    const m = /^https?:\/\/([^/]+)(\/.*)?$/.exec(url)
+    const m = /^(?:(https?):\/\/)?([^/:]+)(?::(\d+))?(\/.*)?$/.exec(url)
     if (!m) {
       err(ctx, `curl: (3) bad URL: ${url}\n`)
       return 3
     }
-    const [, host, path = '/'] = m
+    const [, scheme = 'http', host, port = '80', path = '/'] = m
+    const { isLocalHost, localPage } = await import('./commands-netsec')
+    if (isLocalHost(host)) {
+      // your own machine — this port is served only if a service (or tunnel) listens
+      if (scheme === 'https') {
+        err(ctx, `curl: (35) OpenSSL SSL_connect: no TLS configured on this island's local server\n(http works: curl http://localhost — the padlock needs a certificate, see the course's The Padlock mission)\n`)
+        return 35
+      }
+      const page = localPage(S(ctx), port)
+      if (page.kind === 'refused') {
+        err(ctx, `curl: (7) Failed to connect to localhost port ${port}: Connection refused\n(nothing listens there yet — is the service started? ss -tln shows the doors)\n`)
+        return 7
+      }
+      out(ctx, page.content)
+      return 0
+    }
     const site = HOSTS[host]
     if (!site) return netFail(ctx, host)
     const page = site[path]
@@ -443,30 +519,41 @@ const curlCmd = {
 
 const wgetCmd = {
   brief: 'download a page to a file (simulated)',
-  run: (ctx: CmdCtx): number => {
+  run: async (ctx: CmdCtx): Promise<number> => {
     const url = ctx.argv[1]
     if (!url) {
       err(ctx, 'wget: usage: wget URL\n')
       return 1
     }
-    const m = /^https?:\/\/([^/]+)(\/.*)?$/.exec(url)
+    const m = /^(?:(https?):\/\/)?([^/:]+)(?::(\d+))?(\/.*)?$/.exec(url)
     if (!m) {
       err(ctx, `wget: bad URL: ${url}\n`)
       return 1
     }
-    const [, host, path = '/'] = m
-    const site = HOSTS[host]
-    if (!site) return netFail(ctx, host)
-    const page = site[path]
-    if (page === undefined) {
-      err(ctx, `wget: server returned 404 for ${path}\n`)
-      return 8
+    const [, , host, port = '80', path = '/'] = m
+    const { isLocalHost, localPage } = await import('./commands-netsec')
+    let page: string | undefined
+    if (isLocalHost(host)) {
+      const res = localPage(S(ctx), port)
+      if (res.kind === 'refused') {
+        err(ctx, `wget: failed to connect to localhost port ${port}: Connection refused\n`)
+        return 4
+      }
+      page = res.content
+    } else {
+      const site = HOSTS[host]
+      if (!site) return netFail(ctx, host)
+      page = site[path]
+      if (page === undefined) {
+        err(ctx, `wget: server returned 404 for ${path}\n`)
+        return 8
+      }
     }
     const fname = path === '/' ? 'index.html' : basename(path)
     S(ctx).fs.createFile(absResolve(S(ctx), fname), page + '\n', { user: ctx.io.user })
-    out(ctx, `--2026-12-17--  http://${host}${path}\n`)
-    out(ctx, `Resolving ${host}... 10.0.0.${host.length}\n`)
-    out(ctx, `Saving to: '${fname}'\n\n'${fname}' saved [${page.length}]\n`)
+    out(ctx, `--2026-12-17--  ${host}${path}\n`)
+    out(ctx, `Resolving ${host}... connected\n`)
+    out(ctx, `Saving to: '${fname}'\n\n'${fname}' saved [${page!.length}]\n`)
     return 0
   },
 }

@@ -35,6 +35,11 @@ export type Check =
   | { kind: 'procKilled'; pid: number }
   | { kind: 'pkgInstalled'; name: string }
   | { kind: 'pkgAbsent'; name: string }
+  | { kind: 'fwEnabled'; enabled: boolean }
+  | { kind: 'fwRule'; pattern: string }
+  | { kind: 'hostnameIs'; name: string }
+  | { kind: 'serviceActive'; name: string; active: boolean }
+  | { kind: 'cronHas'; pattern: string }
   | { kind: 'distinctCmds'; min: number }
   | { kind: 'outputMatches'; pattern: string }
   | { kind: 'exitCodeIs'; code: number }
@@ -131,6 +136,8 @@ export interface Mission {
   /** alternate exercise set for "🔁 Need more practice" runs */
   practice?: MissionPractice
   xp: number
+  /** extra badge granted on completion (rare — capstones and milestones) */
+  badge?: string
   /** playground missions: suggested experiments instead of steps */
   suggestions?: string[]
 }
@@ -146,4 +153,18 @@ export interface Chapter {
   planned?: string[]
   /** when true, the whole chapter is locked on the map */
   locked?: boolean
+}
+
+/**
+ * A course ("category" on the map): a themed group of chapters. Courses are a
+ * display grouping — the engine still unlocks chapters strictly in flat
+ * CHAPTERS order, so finishing course 1 is exactly what opens course 2.
+ */
+export interface Course {
+  id: string
+  title: string
+  emoji: string
+  blurb: string
+  /** chapter ids in play order, all of them also present in CHAPTERS */
+  chapterIds: string[]
 }

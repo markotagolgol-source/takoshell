@@ -60,6 +60,53 @@ Mission 1 — *Hello, Shell* — is built and playable (the vertical slice).
 Chapter 1 continues with: Tab Slalom, The Manual, Lost & Found (puzzle),
 The Sandbox (playground). Later chapters are fogged on the map.
 
+## 3b · Course 2 — 🌐 Networking & Security Basics (shipped Dec 2026)
+
+The map has a **left course sidebar**: each course (*Linux Basics* ch 1–8,
+*Networking & Security Basics* ch 9–12) lives there as a card with its progress
+bar and an action — **▶ Start course**, **▶ Continue: <mission>**, or
+✅ complete. Clicking a card scrolls to its chapters; the chapters themselves
+stay on the right in play order.
+
+**The courses are independent.** Both are open from the very first step — a
+learner can start with networking, skip Linux Basics entirely, and never hit a
+gate. Unlock logic is per-course (first chapter of a course always open;
+later chapters need their in-course predecessor). Because they don't share
+assumptions, course 2 re-teaches anything it uses in one plain line at first
+use — sudo and the tee idiom in its second mission, pipes/grep/wc where the
+logs appear, apt in the homelab chapter — so it stands completely alone. The
+username stays `tako`; the graduation promise: **after course 2 you can set up
+your own homelab.**
+
+| # | Chapter | You will be able to… | Mission types |
+|---|---|---|---|
+| 9 | 🗺️ **Charted Waters** | `ip a` / `ip route`, DNS + `/etc/hosts` (the `sudo tee -a` idiom), ping your own names | guided → puzzle + playground |
+| 🧮 **Deeper Waters** | private ranges + the /24 neighborhood (`ip -br`), `traceroute` + `ping -c`, `dig` record types (A/CNAME/MX) + `/etc/resolv.conf`, static IPs via netplan | guided ×3 → puzzle |
+| 10 | 🪢 **The Remote Rope** | ssh one-shot commands, key pairs (`ssh-keygen`, `ssh-copy-id`), scp both directions | guided ×3 → puzzle |
+| ⚓ **The Long Rope** | `~/.ssh/config` aliases, `rsync` dedup backups, ssh tunnels (`-L` + `curl localhost:PORT`), the host-key-changed warning and `ssh-keygen -R` | guided ×3 → scenario |
+| 11 | 🛡️ **Guarding the Reef** | `ss -tln` (which doors are open), ufw (status/enable/allow/deny/from), read auth.log like an incident | guided ×3 → scenario |
+| 🌙 **Night Watch** | fail2ban (the auto-banning guard dog), `ufw limit` rate limiting, `apt upgrade` patching, the three vitals (`uptime`/`free -h`/`df -h`) | guided ×4 |
+| 🕸️ **First Services** | install + verify nginx, edit `/var/www/html` and see it live, cron backups (`crontab`), what the padlock (TLS) means, ship-it scenario | guided ×4 → scenario |
+| 12 | 🏝️ **Tako's Homelab** | `hostnamectl` rename, install + expose openssh-server, capstone boss: the five-check homelab checklist (awards 🏠 Homelab Ready) | guided ×2 → scenario boss + playground |
+
+(Play order follows this table — each intro chapter is followed by its depth
+chapter, and the capstone stays last. Chapter ids are opaque; the map shows
+titles in this order.)
+
+New simulated engine surface (`commands-netsec.ts`, same honesty rules as ch7):
+`ip` (incl. `-br`), `nslookup`, `dig` (real A/CNAME/MX records), `traceroute`,
+`tee`, `hostnamectl`, `ss`, `ufw` (stateful: enabled + allow/deny/limit/from
+rules), `ssh` (one-shot commands, `~/.ssh/config` aliases, `-L` tunnels,
+host-key verification via known_hosts), `scp`, `rsync` (dedup awareness),
+`ssh-keygen` (fake key pair + `-R`), `ssh-copy-id`, `systemctl` (service
+state), `crontab` (stateful), `fail2ban-client` (bans derived from the seeded
+log), `netplan apply`, `uptime`, `free`. `curl`/`wget` now serve localhost
+(only when nginx runs, or through a tunnel) and https. `ping` resolves
+`/etc/hosts` and IP literals, with `-c`; the prompt reflects `hostnamectl`
+renames live (`tako@homelab`). New win-check kinds: `fwEnabled`, `fwRule`,
+`hostnameIs`, `serviceActive`, `cronHas`; new badge `homelab-ready`; levels 8–9
+(🏠 Homelab Hero, 🗼 Lighthouse Keeper) cap the XP ladder.
+
 ## 4 · Mission types (one example each)
 
 - **Guided** — follow the quest log, one step at a time, instant checkmarks.

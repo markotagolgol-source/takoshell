@@ -82,11 +82,42 @@ export function evalCheck(check: Check, ctx: CheckCtx): boolean {
       return sess.installedPkgs.includes(check.name)
     case 'pkgAbsent':
       return !sess.installedPkgs.includes(check.name)
+    case 'fwEnabled':
+      return sess.fwEnabled === check.enabled
+    case 'fwRule': {
+      // match canonical rule strings like "allow 22/tcp", "deny from 203.0.113.66"
+      try {
+        return new RegExp(check.pattern).test(sess.fwRules.join('\n'))
+      } catch {
+        return sess.fwRules.some((r) => r.includes(check.pattern))
+      }
+    }
+    case 'hostnameIs':
+      return sess.env.HOSTNAME === check.name
+    case 'serviceActive': {
+      // systemd units derive their state from installed packages unless the
+      // session has explicitly started/stopped them
+      const known: Record<string, string> = { sshd: 'openssh-server', nginx: 'nginx', fail2ban: 'fail2ban' }
+      const pkg = known[check.name]
+      const seeded = sess.services[check.name]
+      const active = seeded ? seeded.active : pkg ? sess.installedPkgs.includes(pkg) : false
+      return active === check.active
+    }
+    case 'cronHas': {
+      // match the user's crontab (cronHas is a pattern, not a literal)
+      try {
+        return new RegExp(check.pattern).test(sess.crontab)
+      } catch {
+        return sess.crontab.includes(check.pattern)
+      }
+    }
     case 'distinctCmds': {
+      // first word of each command, with the sudo wrapper stripped so
+      // `sudo ufw status` counts as having run ufw (playground missions)
       const firsts = new Set(
         sess.history
-          .map((l) => l.trim().split(/\s+/)[0])
-          .filter((w) => w && !['sudo'].includes(w)),
+          .map((l) => l.trim().split(/\s+/).filter((w) => w && w !== 'sudo')[0] ?? '')
+          .filter((w) => w),
       )
       return firsts.size >= check.min
     }

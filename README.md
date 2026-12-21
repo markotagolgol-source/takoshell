@@ -5,10 +5,22 @@ runs entirely in your browser. You are **Tako**, a curious octopus washed
 ashore on Shell Island: type real commands in a safe sandboxed terminal, beat
 missions, earn XP, keep a streak. No account, no install, no paywall.
 
-> Status: **full arc shipped** — all 8 chapters (35 missions) playable:
-> First Contact → Files & Finds → Pipes & Greps → Editors Guild (nano & vim) →
-> Who Goes There (permissions) → Process Hunt → Packets & Packages (apt,
-> network) → ScriptCraft (final boss). Chapters unlock in sequence.
+> Status: **two courses shipped** — 16 chapters, 68 missions, all playable:
+>
+> 🐧 **Linux Basics** (8 chapters, 35 missions): First Contact → Files & Finds → Pipes & Greps →
+> Editors Guild (nano & vim) → Who Goes There (permissions) → Process Hunt →
+> Packets & Packages (apt, curl) → ScriptCraft (final boss).
+>
+> 🌐 **Networking & Security Basics** (8 chapters, 33 missions): Charted Waters (ip, DNS,
+> /etc/hosts) → Deeper Waters (subnets, traceroute, dig, static IPs) →
+> The Remote Rope (ssh, keys, scp) → The Long Rope (ssh config, rsync, tunnels,
+> host-key warnings) → Guarding the Reef (ss, ufw, auth logs) → Night Watch
+> (fail2ban, rate limiting, updates, vitals) → First Services (nginx, cron
+> backups, TLS/padlock) → Tako's Homelab (capstone boss).
+>
+> The courses are independent: pick either from the left sidebar and start at
+> its very first step. Chapters unlock in sequence within a course, and each
+> course teaches every tool it uses — no cross-course prerequisites.
 
 ## Run it
 
@@ -27,7 +39,9 @@ npm run preview      # serve dist locally to sanity-check
 Tests:
 
 ```bash
-npm test             # 77 tests (engine: parser, fs, pipes, permissions, scripts + full-arc)
+npm test             # 219 tests (engine: parser, fs, pipes, permissions, scripts,
+                     # netsec commands + full-arc robot playing all 68 missions
+                     # and every practice set)
 ```
 
 ## What to click (first 60 seconds)
@@ -45,14 +59,18 @@ Useful keys in the terminal: **Tab** completes, **↑/↓** history,
 
 ```
 src/engine/     the virtual Linux: fs.ts (VFS+permissions), parse.ts (shell grammar),
-                shell.ts (executor+expansion), commands.ts (45+ commands),
+                shell.ts (executor+expansion), commands.ts (80+ commands),
+                commands-extra.ts (ch2–7 set: find/sed/ps/apt/ping/curl/wget),
+                commands-netsec.ts (course 2: ip/nslookup/dig/traceroute/ss/ufw/
+                ssh/scp/rsync/systemctl/crontab/fail2ban + tunnels & host keys),
                 interactive.ts (prompt/editing/completion/pager), manpages.ts, basefs.ts
 src/game/       save.ts (localStorage persistence), progression.ts (XP/levels/badges),
                 checker.ts (mission win-checks), GameContext.tsx (state + rewards)
-src/content/    types.ts (content format — pure data), ch01.ts (Chapter 1), registry.ts
+src/content/    types.ts (content format — pure data), ch01..ch12.ts (chapters),
+                registry.ts (CHAPTERS play order + COURSES map grouping), practice.ts
 src/ui/         Intro / Map / Mission screens, Terminal (xterm), overlays, settings
-tests/          engine behavior tests
-docs/           DESIGN.md (curriculum + mechanics, awaiting approval), evidence/
+tests/          engine behavior tests + the full-arc robot
+docs/           DESIGN.md (curriculum + mechanics), evidence/
 ```
 
 **Adding missions = adding data in `src/content/`** — the engine never hardcodes
@@ -72,5 +90,15 @@ it as text, import it on another machine. Clearing browser data clears the save
   the safety/persistence/upgrade-seam rationale.
 - The dev server exposes `window.__shellfu.feed(text)` for E2E automation; it is
   statically stripped from production builds.
+- Course 2's network is simulated, honestly: `/etc/hosts` + a tiny DNS zone
+  (with real record types for `dig`), one neighbor server (`homelab`, 10.0.0.7)
+  that answers ssh one-shots, a stateful ufw (allow/deny/limit/from),
+  systemd-style services (`ss` only shows :22 once openssh-server is installed;
+  `curl localhost` only answers once nginx is running), ssh tunnels
+  (`-L` + `curl localhost:PORT`), real host-key verification with
+  known_hosts (including the rebuilt-server warning), and stateful
+  crontab/fail2ban/netplan.
 - Known non-goals in the slice: nano/vim (chapter 4), apt/network sim (chapter 7),
-  process table beyond sleep/jobs (chapter 6).
+  process table beyond sleep/jobs (chapter 6); course 2 keeps ssh to one-shot
+  commands (no interactive remote shell), no IPv6 rules, no certbot/Let's Encrypt
+  automation (the padlock mission teaches the concept).

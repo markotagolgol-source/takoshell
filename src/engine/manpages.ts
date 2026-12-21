@@ -403,4 +403,280 @@ export const MAN_PAGES: Record<string, ManPage> = {
     examples: [['cowsay moo', 'the classics never die']],
     note: 'Requires: sudo apt install cowsay',
   },
+  ip: {
+    name: 'ip — show interfaces, addresses, routes',
+    synopsis: 'ip a | ip addr | ip route',
+    description: [
+      'Shows the machine\'s network hardware and its addresses.',
+      'Every machine on a network has an IP address — ip a reveals yours.',
+      'The lo interface (127.0.0.1) is "this machine, talking to itself".',
+    ],
+    options: [['-br', 'brief form: one line per interface — the quick look']],
+    examples: [
+      ['ip a', 'every interface and its address'],
+      ['ip -br a', 'the same facts, one line each'],
+      ['ip a show eth0', 'just the wired interface'],
+      ['ip route', 'where packets leave — the default gateway line'],
+    ],
+    note: 'Modern replacement for the older ifconfig/route commands.',
+  },
+  nslookup: {
+    name: 'nslookup — ask a name server for an IP',
+    synopsis: 'nslookup NAME',
+    description: [
+      'Turns a name (takoshell.io) into an address (10.0.0.9) using DNS —',
+      'the internet\'s phone book. The island also shows /etc/hosts hits.',
+    ],
+    examples: [
+      ['nslookup takoshell.io', 'resolve the island website'],
+      ['cat /etc/hosts', 'your LOCAL name→address book, checked before DNS'],
+    ],
+  },
+  ss: {
+    name: 'ss — list open ports (who is listening?)',
+    synopsis: 'ss -tln [-p]',
+    description: [
+      'Shows the network "doors" (ports) programs are listening on.',
+      'Every service — ssh, web, game server — opens one. Homelab first check.',
+    ],
+    options: [
+      ['-t', 'tcp only (most services)'],
+      ['-u', 'udp only'],
+      ['-n', 'show raw numbers (the island always shows numbers)'],
+      ['-p', 'show which process owns the port'],
+    ],
+    examples: [
+      ['ss -tln', 'which doors are open right now?'],
+      ['ss -tlnp | grep 22', 'is the ssh server listening?'],
+    ],
+    note: 'Modern replacement for netstat.',
+  },
+  ufw: {
+    name: 'ufw — the uncomplicated firewall',
+    synopsis: 'sudo ufw status | enable | allow SPEC | deny SPEC',
+    description: [
+      'A firewall decides which network doors stay open. ufw is Ubuntu\'s',
+      'friendly wrapper: default deny incoming, then allow exactly what you need.',
+    ],
+    options: [
+      ['status', 'is it on, and which rules exist?'],
+      ['enable', 'turn the firewall on (asks about ssh — answer y)'],
+      ['allow 22/tcp', 'open the ssh door'],
+      ['allow OpenSSH', 'same thing, by app profile'],
+      ['deny 23/tcp', 'close a door explicitly'],
+      ['deny from IP', 'ban one address entirely'],
+      ['delete allow 22/tcp', 'remove a rule again'],
+    ],
+    examples: [
+      ['sudo ufw enable', 'lock the doors, then open only what you need'],
+      ['sudo ufw allow 22/tcp', 'keep ssh reachable while the firewall is on'],
+    ],
+    note: 'Almost everything needs sudo — the firewall belongs to the whole machine.',
+  },
+  ssh: {
+    name: 'ssh — log in to another machine (secure shell)',
+    synopsis: 'ssh USER@HOST [COMMAND]',
+    description: [
+      'ssh opens a shell on a far machine, encrypted end to end.',
+      'The island simulates one-shot commands: ssh USER@HOST COMMAND runs',
+      'COMMAND over there; a real ssh session drops you into a full shell —',
+      'exit brings you home.',
+    ],
+    options: [['-L PORT:host:port', 'dig a tunnel: make a far port appear as localhost:PORT']],
+    examples: [
+      ['ssh tako@homelab hostname', 'ask the far machine its name'],
+      ['ssh tako@homelab', 'connect (see the welcome banner)'],
+      ['ssh lab hostname', 'nickname from your ~/.ssh/config address book'],
+      ['ssh -L 8080:localhost:80 tako@homelab', 'tunnel: curl localhost:8080 reaches homelab\'s web'],
+    ],
+    note: '~/.ssh/config is your address book: Host lab / HostName 10.0.0.7 / User tako — then just `ssh lab`. Simulated on the island: the far machine answers a few honest commands.',
+  },
+  scp: {
+    name: 'scp — copy files over ssh',
+    synopsis: 'scp FILE USER@HOST:DEST   |   scp USER@HOST:FILE DEST',
+    description: [
+      'Copies files to or from a remote machine through the ssh tunnel.',
+      'The colon (:) is how you say "this side is over there".',
+    ],
+    examples: [
+      ['scp notes.txt tako@homelab:~/', 'send a file to the far machine'],
+      ['scp tako@homelab:~/notes.txt .', 'fetch a file back'],
+    ],
+  },
+  'ssh-keygen': {
+    name: 'ssh-keygen — create your ssh identity',
+    synopsis: 'ssh-keygen -t ed25519',
+    description: [
+      'Makes a key PAIR: a private key (never share, never copy) and a public',
+      'key (the lock — paste it on servers you trust). Together they log you in',
+      'without passwords.',
+    ],
+    options: [
+      ['-t ed25519', 'the modern key type (rsa is the older classic)'],
+      ['-R HOST', 'forget a server\'s old key — the fix for the "REMOTE HOST IDENTIFICATION HAS CHANGED" warning'],
+    ],
+    examples: [
+      ['ssh-keygen -t ed25519', 'make your pair'],
+      ['cat ~/.ssh/id_ed25519.pub', 'show the public (shareable) half'],
+      ['ssh-keygen -R homelab', 'the server rebuilt — forget its stale key'],
+    ],
+    note: 'The private file is chmod 600 automatically — ssh refuses loose keys.',
+  },
+  'ssh-copy-id': {
+    name: 'ssh-copy-id — install your public key on a server',
+    synopsis: 'ssh-copy-id USER@HOST',
+    description: [
+      'Appends your public key to the far machine\'s ~/.ssh/authorized_keys.',
+      'One command, and passwordless ssh login works.',
+    ],
+    examples: [
+      ['ssh-copy-id tako@homelab', 'then ssh tako@homelab — no password'],
+    ],
+  },
+  hostnamectl: {
+    name: 'hostnamectl — show or set this machine\'s name',
+    synopsis: 'hostnamectl   |   sudo hostnamectl set-hostname NAME',
+    description: [
+      'Every machine has a name; on a homelab you name your boxes',
+      '(homelab, dock, backup…). Setting it writes /etc/hostname.',
+    ],
+    examples: [
+      ['hostnamectl', 'see the current name and system facts'],
+      ['sudo hostnamectl set-hostname homelab', 'rename this machine'],
+    ],
+    note: 'Changing needs sudo — the name is system-wide. New shells pick it up.',
+  },
+  dig: {
+    name: 'dig — query DNS records directly',
+    synopsis: 'dig NAME [TYPE]',
+    description: [
+      'Asks a DNS server for a specific record type: A (the address),',
+      'CNAME (an alias to another name), MX (where mail goes), and more.',
+      'dig talks to DNS ONLY — names you added to /etc/hosts are invisible to it.',
+    ],
+    examples: [
+      ['dig takoshell.io', 'the A record — the address'],
+      ['dig www.takoshell.io', 'usually a CNAME alias'],
+      ['dig takoshell.io MX', 'where that domain\'s mail is delivered'],
+    ],
+    note: 'The ANSWER SECTION is the part you read. cat /etc/resolv.conf shows WHICH server answers you.',
+  },
+  traceroute: {
+    name: 'traceroute — the road a packet takes',
+    synopsis: 'traceroute HOST',
+    description: [
+      'Lists every hop (router) between you and a destination, with the time',
+      'each hop took. Hop 1 is always your own router — the gateway.',
+      'THE tool for answering "where does it break?".',
+    ],
+    examples: [
+      ['traceroute homelab', 'the local trip: router, relay, destination'],
+      ['traceroute takoshell.io', 'a longer road, same first hop'],
+    ],
+    note: 'Lines with *** are routers that decline to answer — quiet, not broken.',
+  },
+  rsync: {
+    name: 'rsync — copy files, sending only what changed',
+    synopsis: 'rsync FILE USER@HOST:DEST   |   rsync USER@HOST:FILE DEST',
+    description: [
+      'The backup barge: compares source and destination and transfers only',
+      'the differences. A second run of the same backup sends almost nothing —',
+      'which is why nightly rsync jobs are the homelab standard.',
+    ],
+    examples: [
+      ['rsync loot.txt tako@homelab:~/', 'ship it'],
+      ['rsync loot.txt tako@homelab:~/', 'again: "nothing new — contents match"'],
+    ],
+    note: 'Works with ssh aliases too (rsync file lab:~/ once your ~/.ssh/config has the entry).',
+  },
+  systemctl: {
+    name: 'systemctl — control system services',
+    synopsis: 'systemctl status UNIT | start | stop | restart | enable | disable UNIT',
+    description: [
+      'Services (web servers, ssh, the fail2ban guard dog) run under systemd.',
+      'systemctl is how you ask if they are alive — and start, stop or restart them.',
+      'enable/disable decide whether a service starts on boot.',
+    ],
+    examples: [
+      ['systemctl status nginx', 'green "active (running)" = alive'],
+      ['sudo systemctl restart nginx', 'the classic fix after changing a config'],
+      ['sudo systemctl enable fail2ban', 'wake it on every boot too'],
+    ],
+    note: 'status/is-active need no sudo; starting and stopping do.',
+  },
+  uptime: {
+    name: 'uptime — how long up + how busy',
+    synopsis: 'uptime',
+    description: [
+      'Shows how long the machine has been running and the LOAD AVERAGE:',
+      'three numbers = queued work over 1, 5 and 15 minutes. Near or below the',
+      'CPU core count is healthy; climbing numbers mean the box is drowning.',
+    ],
+    examples: [['uptime', 'the pulse check you run first on a weird-feeling box']],
+  },
+  free: {
+    name: 'free — how much memory is left',
+    synopsis: 'free -h',
+    description: [
+      'Shows memory use in human sizes. The column that matters is available:',
+      'what programs can still claim. Near-zero available = swapping = crawling.',
+    ],
+    examples: [['free -h', 'the lungs of the vitals trio (uptime, free, df)'],
+    ],
+  },
+  crontab: {
+    name: 'crontab — your scheduled jobs',
+    synopsis: 'crontab -l | crontab - | crontab FILE',
+    description: [
+      'cron runs commands on a schedule. Each line: five time fields then the',
+      'command — "0 3 * * * /home/tako/backup.sh" = 3:00 AM, every day.',
+      'Fields: minute hour day-of-month month day-of-week (* = any).',
+    ],
+    options: [
+      ['-l', 'list your current schedule'],
+      ['-', 'install from stdin (echo "0 3 * * * cmd" | crontab -)'],
+      ['-e', 'edit in an editor (on the island: crontab FILE instead)'],
+    ],
+    examples: [
+      ['crontab -l', 'read the schedule back — always'],
+      ['echo "0 3 * * * /home/tako/backup.sh" | crontab -', 'nightly backup at 3'],
+    ],
+  },
+  'fail2ban-client': {
+    name: 'fail2ban-client — talk to the guard dog',
+    synopsis: 'fail2ban-client status [sshd]',
+    description: [
+      'fail2ban watches your logs and bans addresses after repeated failures.',
+      'The client shows its ledger: failures counted, addresses banned.',
+      'Needs fail2ban installed (sudo apt install fail2ban) and root.',
+    ],
+    examples: [
+      ['sudo fail2ban-client status sshd', 'who is in the kennel right now?'],
+    ],
+  },
+  netplan: {
+    name: 'netplan — apply the network configuration',
+    synopsis: 'sudo netplan apply',
+    description: [
+      'Static IPs live in /etc/netplan/*.yaml files (addresses, gateway, DNS).',
+      'netplan apply pushes those files into the live network config.',
+      'This is how a homelab server stops borrowing whatever address DHCP offers.',
+    ],
+    examples: [
+      ['sudo netplan apply', 'apply what you wrote in /etc/netplan/'],
+    ],
+  },
+  tee: {
+    name: 'tee — write stdin to a file AND print it',
+    synopsis: 'CMD | tee [-a] FILE',
+    description: [
+      'Named after a plumber\'s T-junction: data flows through, one stream to',
+      'the screen, one into the file. THE idiom: echo "text" | sudo tee -a /etc/hosts',
+      '— because plain sudo echo "..." >> file does NOT elevate the redirect.',
+    ],
+    options: [['-a', 'append instead of overwrite']],
+    examples: [
+      ['echo "10.0.0.21 dock" | sudo tee -a /etc/hosts', 'add a hosts line as root'],
+    ],
+  },
 }

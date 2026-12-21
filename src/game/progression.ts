@@ -18,6 +18,8 @@ export const LEVELS: LevelDef[] = [
   { n: 5, title: 'Emperor Tako', emoji: '🐙', xp: 800 },
   { n: 6, title: 'Shell Sage', emoji: '🌟', xp: 1350 },
   { n: 7, title: 'Tako Incarnate', emoji: '🏆', xp: 2100 },
+  { n: 8, title: 'Homelab Hero', emoji: '🏠', xp: 3800 },
+  { n: 9, title: 'Lighthouse Keeper', emoji: '🗼', xp: 4800 },
 ]
 
 export function levelForXp(xp: number): LevelDef {
@@ -44,6 +46,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'man-reader', name: 'Man Page Monk', emoji: '📜', desc: 'Read a manual page. Ancient wisdom, modern power.' },
   { id: 'flawless', name: 'Untouchable', emoji: '🛡️', desc: 'Finished a mission without a single hint.' },
   { id: 'on-fire', name: 'On Fire', emoji: '🔥', desc: 'Practiced 3 days in a row.' },
+  { id: 'homelab-ready', name: 'Homelab Ready', emoji: '🏠', desc: 'Passed the homelab capstone. You can run your own little server now.' },
 ]
 
 export function badgeById(id: string): BadgeDef | undefined {

@@ -11,6 +11,13 @@
 import { MissionPractice } from './types'
 import { all, g } from './guide'
 
+/** the quieter practice log used by the Night Watch sets */
+const QUIET_LOG = `Mar 02 01:14:09 takoshell sshd[7011]: Failed password for tako from 192.0.2.44 port 55001 ssh2
+Mar 02 01:41:52 takoshell sshd[7011]: Failed password for tako from 192.0.2.44 port 55003 ssh2
+Mar 02 02:03:17 takoshell sshd[7012]: Failed password for invalid user admin from 192.0.2.44 port 55005 ssh2
+Mar 02 02:44:03 takoshell sshd[7012]: Accepted password for tako from 10.0.0.15 port 55020 ssh2
+`
+
 export const PRACTICE: Record<string, MissionPractice> = {
   // ---- ch1 First Contact --------------------------------------------------
 
@@ -945,19 +952,19 @@ export const PRACTICE: Record<string, MissionPractice> = {
         id: 'p2',
         text: 'See it sleeping. Type:',
         cmd: 'jobs',
-        teach: 'jobs lists YOUR background jobs — [1] Running means still going.',
-        expect: '[1]  Running    sleep 100',
+        teach: 'jobs lists YOUR background jobs — [1] Running means still going. Says Done if the 100 seconds already passed: start a fresh timer (sleep 100 &) and catch it Running.',
+        expect: '[1]  Running    sleep 100   (says Done if the 100 seconds already ran out)',
         check: all(
           { kind: 'cmdRan', pattern: '^jobs\\s*$' },
-          { kind: 'outputMatches', pattern: 'Running' },
+          { kind: 'outputMatches', pattern: '^\\[\\d+\\]\\s+(Running|Done)\\s+sleep' },
         ),
       }),
       g({
         id: 'p3',
         text: 'End it by job number. Type:',
         cmd: 'kill %1',
-        teach: '%1 targets job one. No goodbye, very Unix — jobs again to confirm it is gone.',
-        expect: '(silence — jobs shows nothing now)',
+        teach: '%1 targets job one. No goodbye, very Unix — jobs again to confirm: it says Killed (or Done if the timer beat you).',
+        expect: 'jobs now reports the job finished — Killed, or Done if it ran out on its own',
         check: { kind: 'cmdRan', pattern: '^kill\\s+%1\\s*$' },
       }),
     ],
@@ -1338,6 +1345,1316 @@ export const PRACTICE: Record<string, MissionPractice> = {
       "echo 'echo BEACON LIT' > signal_beacon.sh",
       'chmod +x signal_beacon.sh',
       './signal_beacon.sh',
+    ],
+  },
+
+  // ---- course 2 · ch9 Charted Waters ---------------------------------------
+
+  'ch9.m1': {
+    label: 'practice: a second walk around the harbor',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Meet the machine talking to itself — the loopback. Type:',
+        cmd: 'ip a show lo',
+        teach: 'lo is the loopback interface: 127.0.0.1 always means "this machine, to itself". Services test on loopback before exposing a real door.',
+        expect: 'the lo entry with inet 127.0.0.1/8',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ip\\s+(a|addr|address)\\s+show\\s+lo\\s*$' },
+          { kind: 'outputMatches', pattern: '127\\.0\\.0\\.1' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Filter the list down to the wired plug. Type:',
+        cmd: 'ip a show eth0',
+        teach: 'ip a show DEVICE narrows the flood to one interface — the trick when a box has six plugs and you care about one.',
+        expect: 'just eth0, with inet 10.0.0.15/24',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ip\\s+(a|addr|address)\\s+show\\s+eth0\\s*$' },
+          { kind: 'outputMatches', pattern: '10\\.0\\.0\\.15' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Ask the short way for the routes (ip r is the same word). Type:',
+        cmd: 'ip r',
+        teach: 'ip r is the same as ip route — the second word abbreviates. Your fingers will thank you ten years from now.',
+        expect: 'default via 10.0.0.1 dev eth0 — the gateway line',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ip\\s+(route|r)\\s*$' },
+          { kind: 'outputMatches', pattern: 'default via 10\\.0\\.0\\.1' },
+        ),
+      }),
+      g({
+        id: 'p4',
+        text: 'A second way to ask the machine its name. Type:',
+        cmd: 'uname -n',
+        teach: 'uname -n prints the hostname — the -n flag means "nodename". Same answer as hostname, different door.',
+        expect: 'takoshell',
+        check: all(
+          { kind: 'cmdRan', pattern: '^uname\\s+-n\\s*$' },
+          { kind: 'outputMatches', pattern: '^takoshell$' },
+        ),
+      }),
+    ],
+    solution: ['ip a show lo', 'ip a show eth0', 'ip r', 'uname -n'],
+  },
+
+  'ch9.m2': {
+    label: 'practice: more names for the book',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Resolve the weather station by name. Type:',
+        cmd: 'nslookup weather.island',
+        teach: 'Same phone-book query, new name. The Address: line is what every resolver question is really about.',
+        expect: 'Non-authoritative answer with Address: 10.0.0.4',
+        check: all(
+          { kind: 'cmdRan', pattern: '^nslookup\\s+weather\\.island\\s*$' },
+          { kind: 'outputMatches', pattern: '10\\.0\\.0\\.4' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Confirm the local book already knows that name. Type:',
+        cmd: 'cat /etc/hosts',
+        teach: 'weather.island is in /etc/hosts — that is why the island reaches it without real DNS. Reading the local book first is the fastest resolver check there is.',
+        expect: 'the hosts file with a line for weather.island',
+        check: all(
+          { kind: 'cmdRan', pattern: '^cat( +-\\w+)* +/etc/hosts\\s*$' },
+          { kind: 'outputMatches', pattern: 'weather\\.island' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Teach this machine a market street: 10.0.0.41, named kelp.market. Type:',
+        cmd: 'echo "10.0.0.41 kelp.market" | sudo tee -a /etc/hosts',
+        teach: 'The sudo tee -a idiom again — echo writes the line, tee (as root) appends it to the file plain sudo cannot touch.',
+        expect: 'your line echoed back',
+        check: all(
+          { kind: 'cmdRan', pattern: '^echo\\s+.+\\|\\s*sudo\\s+tee\\s+-a\\s+/etc/hosts\\s*$' },
+          { kind: 'fileContains', path: '/etc/hosts', pattern: '10\\.0\\.0\\.41\\s+kelp\\.market' },
+        ),
+      }),
+      g({
+        id: 'p4',
+        text: 'Ring the market bell. Type:',
+        cmd: 'ping kelp.market',
+        teach: 'The new name resolves before the network even blinks — /etc/hosts is checked first, every time.',
+        expect: 'PING kelp.market (10.0.0.41) … 0% packet loss',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ping( +-\\w+)*\\s+kelp\\.market\\s*$' },
+          { kind: 'outputMatches', pattern: '0% packet loss' },
+        ),
+      }),
+    ],
+    solution: ['nslookup weather.island', 'cat /etc/hosts', 'echo "10.0.0.41 kelp.market" | sudo tee -a /etc/hosts', 'ping kelp.market'],
+  },
+
+  'ch9.m3': {
+    label: 'practice: name the garden',
+    story: [
+      'Another slip of paper: the garden gate sits at 10.0.0.33. The harbor master wants it callable by one word: garden.',
+    ],
+    briefing: [
+      'YOUR GOAL: /etc/hosts must carry 10.0.0.33 garden, and ping garden must answer with 0% packet loss.',
+    ],
+    goal: {
+      text: '/etc/hosts maps garden to 10.0.0.33, and ping garden answers with 0% packet loss.',
+      check: all(
+        { kind: 'fileContains', path: '/etc/hosts', pattern: '10\\.0\\.0\\.33\\s+garden' },
+        { kind: 'cmdRan', pattern: '^ping( +-\\w+)*\\s+garden\\s*$' },
+        { kind: 'outputMatches', pattern: '0% packet loss' },
+      ),
+      hints: {
+        idea: 'One line into the local phone book, then call the name.',
+        tool: 'echo | sudo tee -a /etc/hosts, then ping.',
+        example: 'echo "10.0.0.33 garden" | sudo tee -a /etc/hosts   then:   ping garden',
+        solution: 'echo "10.0.0.33 garden" | sudo tee -a /etc/hosts  then:  ping garden',
+      },
+    },
+    solution: ['echo "10.0.0.33 garden" | sudo tee -a /etc/hosts', 'ping garden'],
+  },
+
+  // ---- course 2 · ch10 The Remote Rope --------------------------------------
+
+  'ch10.m1': {
+    label: 'practice: a different far shore',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'ssh to the island website\'s machine and ask its name. Type:',
+        cmd: 'ssh tako@takoshell.io hostname',
+        teach: 'Same rope, different dock: takoshell.io resolves through the island DNS zone this time. Everything after USER@HOST happens over there.',
+        expect: 'takoshell',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh\\s+tako@takoshell\\.io\\s+hostname\\s*$' },
+          { kind: 'outputMatches', pattern: '^takoshell$' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Ask how long it has been up. Type:',
+        cmd: 'ssh tako@takoshell.io uptime',
+        teach: 'uptime is the classic "is this box healthy and awake?" question — load averages and all, straight from the far machine.',
+        expect: 'a time, an up-count, and load average: numbers',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh\\s+tako@takoshell\\.io\\s+uptime\\s*$' },
+          { kind: 'outputMatches', pattern: 'load average' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Check the far disk. Type:',
+        cmd: 'ssh tako@takoshell.io df -h',
+        teach: 'df -h through ssh reports THEIR disk, not yours. Remote disk checks are half of all homelab peace of mind.',
+        expect: '/dev/vda1 with a Use% column',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh\\s+tako@takoshell\\.io\\s+df\\s+-h\\s*$' },
+          { kind: 'outputMatches', pattern: '/dev/vda1' },
+        ),
+      }),
+      g({
+        id: 'p4',
+        text: 'And confirm who you are over there. Type:',
+        cmd: 'ssh tako@takoshell.io whoami',
+        teach: 'whoami through the rope answers with the user you logged in as — your very first command, now with a passport.',
+        expect: 'tako',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh\\s+tako@takoshell\\.io\\s+whoami\\s*$' },
+          { kind: 'outputMatches', pattern: '^tako$' },
+        ),
+      }),
+    ],
+    solution: ['ssh tako@takoshell.io hostname', 'ssh tako@takoshell.io uptime', 'ssh tako@takoshell.io df -h', 'ssh tako@takoshell.io whoami'],
+  },
+
+  'ch10.m2': {
+    label: 'practice: a second key, a second lock',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Forge the older classic key type this time. Type:',
+        cmd: 'ssh-keygen -t rsa',
+        teach: 'rsa is the long-standing key type — older servers still ask for it. The pair lands in ~/.ssh just like the ed25519 one.',
+        expect: 'Your identification has been saved in ~/.ssh/id_rsa',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh-keygen\\s+-t\\s+rsa\\s*$' },
+          { kind: 'fileExists', path: '/home/tako/.ssh/id_rsa.pub', fileKind: 'file' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Admire the public half. Type:',
+        cmd: 'cat ~/.ssh/id_rsa.pub',
+        teach: 'The .pub line starts ssh-rsa — same guest-list idea, different key family.',
+        expect: 'one line starting with ssh-rsa AAAA…',
+        check: all(
+          { kind: 'cmdRan', pattern: '^cat( +-\\w+)*\\s+~?/?\\.ssh/id_rsa\\.pub\\s*$' },
+          { kind: 'outputMatches', pattern: 'ssh-rsa' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Put it on the website\'s server. Type:',
+        cmd: 'ssh-copy-id tako@takoshell.io',
+        teach: 'One command appends your public key to their authorized_keys — the guest list grows by one name: yours.',
+        expect: 'Number of key(s) added: 1',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh-copy-id\\s+tako@takoshell\\.io\\s*$' },
+          { kind: 'outputMatches', pattern: 'Number of key\\(s\\) added' },
+        ),
+      }),
+      g({
+        id: 'p4',
+        text: 'Walk in like a regular. Type:',
+        cmd: 'ssh tako@takoshell.io',
+        teach: 'The banner now names YOU as key-authenticated. Two servers, two locks, one private key — that is the whole trick of ssh.',
+        expect: 'the welcome banner — authenticated with YOUR key',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh\\s+tako@takoshell\\.io\\s*$' },
+          { kind: 'outputMatches', pattern: 'authenticated with YOUR key' },
+        ),
+      }),
+    ],
+    solution: ['ssh-keygen -t rsa', 'cat ~/.ssh/id_rsa.pub', 'ssh-copy-id tako@takoshell.io', 'ssh tako@takoshell.io'],
+  },
+
+  'ch10.m3': {
+    label: 'practice: cargo run',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Pack a different crate. Type:',
+        cmd: 'echo "cargo list: 3 crates of ink" > cargo.txt',
+        teach: 'Redirect makes the file; scp will make it somebody else\'s file.',
+        expect: '(silence)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^echo\\s+.+\\s*>\\s*cargo\\.txt\\s*$' },
+          { kind: 'fileContains', path: '/home/tako/cargo.txt', pattern: 'cargo' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Ship it to the website\'s machine. Type:',
+        cmd: 'scp cargo.txt tako@takoshell.io:~/',
+        teach: 'The colon says "far side". Everything before it is the login, everything after it is the path over there.',
+        expect: 'cargo.txt  100% … 00:00',
+        check: all(
+          { kind: 'cmdRan', pattern: '^scp\\s+cargo\\.txt\\s+tako@takoshell\\.io:\\S*\\s*$' },
+          { kind: 'outputMatches', pattern: '100%' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Unpack it from afar. Type:',
+        cmd: 'ssh tako@takoshell.io cat cargo.txt',
+        teach: 'ssh + cat proves the cargo exists over there — trust output, not hope.',
+        expect: 'cargo list: 3 crates of ink',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh\\s+tako@takoshell\\.io\\s+cat\\s+cargo\\.txt\\s*$' },
+          { kind: 'outputMatches', pattern: 'crates of ink' },
+        ),
+      }),
+      g({
+        id: 'p4',
+        text: 'Bring a copy home under a new name. Type:',
+        cmd: 'scp tako@takoshell.io:~/cargo.txt ./back_home.txt',
+        teach: 'Remote source, local destination: the pull direction. Backups are this, on a timer.',
+        expect: 'cargo.txt  100% … and back_home.txt appears',
+        check: all(
+          { kind: 'cmdRan', pattern: '^scp\\s+tako@takoshell\\.io:\\S*cargo\\.txt\\s+\\./?\\S*\\s*$' },
+          { kind: 'fileContains', path: '/home/tako/back_home.txt', pattern: 'crates of ink' },
+        ),
+      }),
+    ],
+    solution: ['echo "cargo list: 3 crates of ink" > cargo.txt', 'scp cargo.txt tako@takoshell.io:~/', 'ssh tako@takoshell.io cat cargo.txt', 'scp tako@takoshell.io:~/cargo.txt ./back_home.txt'],
+  },
+
+  'ch10.m4': {
+    label: 'practice: hide the scroll',
+    story: [
+      'This time it is an old scroll with ink only the moon pool reveals. Same keeper, same rule: copies live on OTHER machines.',
+    ],
+    briefing: [
+      'YOUR GOAL: read scroll.txt FROM homelab with ssh, so the line SECRET-INK appears in your terminal.',
+    ],
+    seed: {
+      'scroll.txt': 'SECRET-INK: meet me at the moon pool, bring snacks\n',
+    },
+    goal: {
+      text: 'ssh tako@homelab cat scroll.txt prints the line with SECRET-INK.',
+      check: all(
+        { kind: 'cmdRan', pattern: '^ssh\\s+tako@homelab\\s+cat\\s+scroll\\.txt\\s*$' },
+        { kind: 'outputMatches', pattern: 'SECRET-INK' },
+      ),
+      hints: {
+        idea: 'Ship the scroll, then read it from the far side.',
+        tool: 'scp scroll.txt tako@homelab:~/  then  ssh tako@homelab cat scroll.txt',
+        example: 'if the far cat says No such file or directory, the ship has not sailed',
+        solution: 'scp scroll.txt tako@homelab:~/  then:  ssh tako@homelab cat scroll.txt',
+      },
+    },
+    solution: ['scp scroll.txt tako@homelab:~/', 'ssh tako@homelab cat scroll.txt'],
+  },
+
+  // ---- course 2 · ch11 Guarding the Reef ------------------------------------
+
+  'ch11.m1': {
+    label: 'practice: doors first, walls second',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'One door, filtered. Type:',
+        cmd: 'ss -tln | grep 80',
+        teach: 'ss lists the doors, the | pipe hands the list to grep, grep keeps only what matches — three tools, one line, security work.',
+        expect: 'the single LISTEN line for 0.0.0.0:80',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ss( +-[tulnp]+)*\\s*\\|\\s*grep\\s+80\\s*$' },
+          { kind: 'outputMatches', pattern: ':80' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Raise the walls first this time. Type:',
+        cmd: 'sudo ufw enable',
+        teach: 'Same switch as the lesson — from inactive to default-deny-incoming. Order with allow-rules is up to you; the rules remember.',
+        expect: 'the y/n note, then: Firewall is active and enabled on system startup',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+enable\\s*$' },
+          { kind: 'fwEnabled', enabled: true },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Read the walls you raised. Type:',
+        cmd: 'sudo ufw status verbose',
+        teach: 'verbose is the readback habit: active, default policy, and every rule you have made.',
+        expect: 'Status: active and the Default: deny (incoming) line',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+status\\s+verbose\\s*$' },
+          { kind: 'outputMatches', pattern: 'Default: deny \\(incoming\\)' },
+        ),
+      }),
+    ],
+    solution: ['ss -tln | grep 80', 'sudo ufw enable', 'sudo ufw status verbose'],
+  },
+
+  'ch11.m2': {
+    label: 'practice: a different shop, different doors',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Open the encrypted web door (https lives here). Type:',
+        cmd: 'sudo ufw allow 443/tcp',
+        teach: '443 tcp is https — the padlock door of the web. Same rule shape as 80, new number.',
+        expect: 'Rule added',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+allow\\s+(443/tcp|443)\\s*$' },
+          { kind: 'fwRule', pattern: 'allow 443/tcp' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Explicitly refuse the ftp attic. Type:',
+        cmd: 'sudo ufw deny 21/tcp',
+        teach: '21 is ftp — file transfer from 1971, also unencrypted, also still rattled by bots. deny closes it loudly.',
+        expect: 'Rule added',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+deny\\s+(21/tcp|21)\\s*$' },
+          { kind: 'fwRule', pattern: 'deny 21/tcp' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Read the rulebook back. Type:',
+        cmd: 'sudo ufw status numbered',
+        teach: 'numbered indexes rules — and shows the [N] handle you would use for ufw delete N later.',
+        expect: 'a numbered list including 443/tcp ALLOW and 21/tcp DENY',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+status\\s+numbered\\s*$' },
+          { kind: 'outputMatches', pattern: '443/tcp' },
+        ),
+      }),
+      g({
+        id: 'p4',
+        text: 'Change your mind about the attic — remove that rule. Type:',
+        cmd: 'sudo ufw delete deny 21/tcp',
+        teach: 'delete takes the rule name as you wrote it. Rules are cheap and reversible — read, change, read again.',
+        expect: 'Rule deleted',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+delete\\s+deny\\s+(21/tcp|21)\\s*$' },
+          { kind: 'outputMatches', pattern: 'Rule deleted' },
+        ),
+      }),
+    ],
+    solution: ['sudo ufw allow 443/tcp', 'sudo ufw deny 21/tcp', 'sudo ufw status numbered', 'sudo ufw delete deny 21/tcp'],
+  },
+
+  'ch11.m3': {
+    label: 'practice: a quieter night, same instincts',
+    absoluteSeed: {
+      '/var/log/auth.log':
+        'Jan 03 04:02:09 takoshell sshd[5101]: Failed password for tako from 192.0.2.44 port 44301 ssh2\nJan 03 04:02:12 takoshell sshd[5101]: Failed password for tako from 192.0.2.44 port 44303 ssh2\nJan 03 04:02:15 takoshell sshd[5102]: Failed password for invalid user oracle from 192.0.2.44 port 44305 ssh2\nJan 03 04:02:18 takoshell sshd[5102]: Failed password for invalid user guest from 192.0.2.44 port 44307 ssh2\nJan 03 04:05:44 takoshell sshd[5103]: Accepted password for tako from 10.0.0.15 port 44320 ssh2\n',
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Pull the failures again — a different night, same shape. Type:',
+        cmd: 'sudo grep "Failed password" /var/log/auth.log',
+        teach: 'The pipeline never changes: sudo to read, grep for the event class. New log, same reflex.',
+        expect: 'four Failed password lines, all from one address',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+grep\\s+"Failed password"\\s+/var/log/auth\\.log\\s*$' },
+          { kind: 'outputMatches', pattern: 'Failed password' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Reduce it to one number. Type:',
+        cmd: 'sudo grep "Failed password" /var/log/auth.log | wc -l',
+        teach: 'The count is what you would quote in an incident note: "4 failures in 9 seconds."',
+        expect: '4',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+grep\\s+"Failed password"\\s+/var/log/auth\\.log\\s*\\|\\s*wc\\s+-l\\s*$' },
+          { kind: 'outputMatches', pattern: '^\\s*4$' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'And check whether anyone DID get in. Type:',
+        cmd: 'sudo grep "Accepted password" /var/log/auth.log',
+        teach: 'Failures are noise until compared with successes. One Accepted line from YOUR address = the all-clear. This two-grep audit is the whole nightly ritual.',
+        expect: 'the Accepted password line — from 10.0.0.15 (you)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+grep\\s+"Accepted password"\\s+/var/log/auth\\.log\\s*$' },
+          { kind: 'outputMatches', pattern: 'Accepted password' },
+        ),
+      }),
+    ],
+    solution: ['sudo grep "Failed password" /var/log/auth.log', 'sudo grep "Failed password" /var/log/auth.log | wc -l', 'sudo grep "Accepted password" /var/log/auth.log'],
+  },
+
+  'ch11.m4': {
+    label: 'practice: bounce the night visitor',
+    story: [
+      'The practice log fingered 192.0.2.44 — four guesses, then silence. The harbor master wants the whole address gone.',
+    ],
+    briefing: [
+      'YOUR GOAL: ufw active AND a rule denying everything from 192.0.2.44.',
+    ],
+    absoluteSeed: {
+      '/var/log/auth.log':
+        'Jan 03 04:02:09 takoshell sshd[5101]: Failed password for tako from 192.0.2.44 port 44301 ssh2\nJan 03 04:02:12 takoshell sshd[5101]: Failed password for tako from 192.0.2.44 port 44303 ssh2\nJan 03 04:02:15 takoshell sshd[5102]: Failed password for invalid user oracle from 192.0.2.44 port 44305 ssh2\nJan 03 04:02:18 takoshell sshd[5102]: Failed password for invalid user guest from 192.0.2.44 port 44307 ssh2\nJan 03 04:05:44 takoshell sshd[5103]: Accepted password for tako from 10.0.0.15 port 44320 ssh2\n',
+    },
+    goal: {
+      text: 'ufw is enabled AND carries a rule denying all traffic from 192.0.2.44.',
+      check: all(
+        { kind: 'fwEnabled', enabled: true },
+        { kind: 'fwRule', pattern: 'deny from 192\\.0\\.2\\.44' },
+      ),
+      hints: {
+        idea: 'Two facts at once: firewall on, address banned.',
+        tool: 'sudo ufw enable  ·  sudo ufw deny from 192.0.2.44',
+        example: 'sudo ufw status shows the DENY IN line for the address once you are done',
+        solution: 'sudo ufw enable  then:  sudo ufw deny from 192.0.2.44',
+      },
+    },
+    solution: ['sudo ufw enable', 'sudo ufw deny from 192.0.2.44'],
+  },
+
+  // ---- course 2 · ch12 Tako's Homelab ---------------------------------------
+
+  'ch12.m1': {
+    label: 'practice: name a different crate',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Papers first. Type:',
+        cmd: 'hostnamectl',
+        teach: 'The identity card — read it on any box before you touch anything.',
+        expect: 'Static hostname: takoshell (the fresh box still has its factory name)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^hostnamectl(\\s+status)?\\s*$' },
+          { kind: 'outputMatches', pattern: 'Static hostname: takoshell' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'This crate will watch the dock. Name it dockbox. Type:',
+        cmd: 'sudo hostnamectl set-hostname dockbox',
+        teach: 'Same rename, different name — the point is the reflex, not the word.',
+        expect: '(silence — the prompt says tako@dockbox now)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+hostnamectl\\s+set-hostname\\s+dockbox\\s*$' },
+          { kind: 'hostnameIs', name: 'dockbox' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Prove the file changed. Type:',
+        cmd: 'cat /etc/hostname',
+        teach: 'hostnamectl rewrote /etc/hostname — one word in a file, and the machine becomes someone new.',
+        expect: 'dockbox',
+        check: all(
+          { kind: 'cmdRan', pattern: '^cat( +-\\w+)*\\s+/etc/hostname\\s*$' },
+          { kind: 'outputMatches', pattern: '^dockbox$' },
+        ),
+      }),
+    ],
+    solution: ['hostnamectl', 'sudo hostnamectl set-hostname dockbox', 'cat /etc/hostname'],
+  },
+
+  'ch12.m2': {
+    label: 'practice: commission, then verify',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Catalog refresh. Type:',
+        cmd: 'sudo apt update',
+        teach: 'The ritual stands: fresh catalog before any install.',
+        expect: 'Hit: lines and "All packages are up to date."',
+        check: { kind: 'cmdRan', pattern: '^sudo\\s+apt\\s+update\\s*$' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Install the door program again. Type:',
+        cmd: 'sudo apt install openssh-server',
+        teach: 'Same package, same effect: sshd listens, this box accepts logins.',
+        expect: 'Setting up openssh-server…',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+apt\\s+install\\s+openssh-server\\s*$' },
+          { kind: 'pkgInstalled', name: 'openssh-server' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Verify the door before any firewall talk. Type:',
+        cmd: 'ss -tln',
+        teach: 'Owners verify with their own eyes: port 22 LISTENING means the door physically exists.',
+        expect: '0.0.0.0:22 in the table',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ss( +-[tulnp]+)*\\s*$' },
+          { kind: 'outputMatches', pattern: ':22' },
+        ),
+      }),
+      g({
+        id: 'p4',
+        text: 'Now allow it by port number instead of profile. Type:',
+        cmd: 'sudo ufw allow 22/tcp',
+        teach: 'allow OpenSSH and allow 22/tcp land the same rule — the profile is just a friendlier spelling.',
+        expect: 'Rule added',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+allow\\s+(22/tcp|22|OpenSSH)\\s*$' },
+          { kind: 'fwRule', pattern: 'allow 22/tcp' },
+        ),
+      }),
+    ],
+    solution: ['sudo apt update', 'sudo apt install openssh-server', 'ss -tln', 'sudo ufw allow 22/tcp'],
+  },
+
+  'ch12.m3': {
+    label: 'practice: the second crate, the same five checks',
+    story: [
+      'A second crate rolls in — smaller, quieter, meant for the garden. Same checklist, different name and a different rattler in the log.',
+    ],
+    briefing: [
+      'YOUR GOAL: name it lab · install openssh-server · allow OpenSSH · enable ufw · deny the rattler you find in /var/log/auth.log · then ssh tako@localhost hostname prints lab.',
+    ],
+    seed: {
+      '.checklist.txt':
+        '~ The Fresh Box Checklist (garden edition) ~\nName it lab · install openssh-server · allow OpenSSH · enable ufw ·\nban the rattler from /var/log/auth.log · prove with: ssh tako@localhost hostname\n',
+    },
+    absoluteSeed: {
+      '/var/log/auth.log':
+        'Feb 08 01:12:31 takoshell sshd[6101]: Failed password for tako from 192.0.2.9 port 31001 ssh2\nFeb 08 01:12:34 takoshell sshd[6101]: Failed password for invalid user admin from 192.0.2.9 port 31003 ssh2\nFeb 08 01:12:37 takoshell sshd[6102]: Failed password for root from 192.0.2.9 port 31005 ssh2\nFeb 08 01:15:02 takoshell sshd[6103]: Accepted password for tako from 10.0.0.15 port 31020 ssh2\n',
+    },
+    goal: {
+      text: 'hostname is lab · openssh-server installed · ufw enabled with OpenSSH allowed · the rattler 192.0.2.9 denied · ssh tako@localhost hostname prints lab.',
+      check: all(
+        { kind: 'hostnameIs', name: 'lab' },
+        { kind: 'pkgInstalled', name: 'openssh-server' },
+        { kind: 'fwEnabled', enabled: true },
+        { kind: 'fwRule', pattern: 'allow 22/tcp' },
+        { kind: 'fwRule', pattern: 'deny from 192\\.0\\.2\\.9' },
+        { kind: 'cmdRan', pattern: '^ssh\\s+tako@localhost\\s+hostname\\s*$' },
+        { kind: 'outputMatches', pattern: '^lab$' },
+      ),
+      hints: {
+        idea: 'Five checks, one proof — the same order every single time.',
+        tool: 'hostnamectl · apt install · ufw allow · ufw enable · ufw deny from · ssh localhost',
+        example: 'grep "Failed password" /var/log/auth.log finds the rattler address first',
+        solution:
+          'sudo hostnamectl set-hostname lab  ·  sudo apt install openssh-server  ·  sudo ufw allow OpenSSH  ·  sudo ufw enable  ·  sudo ufw deny from 192.0.2.9  ·  ssh tako@localhost hostname',
+      },
+    },
+    solution: [
+      'sudo hostnamectl set-hostname lab',
+      'sudo apt install openssh-server',
+      'sudo ufw allow OpenSSH',
+      'sudo ufw enable',
+      'sudo ufw deny from 192.0.2.9',
+      'ssh tako@localhost hostname',
+    ],
+  },
+
+  // ---- course 2 · ch13 Deeper Waters ----------------------------------------
+
+  'ch13.m1': {
+    label: 'practice: reading the neighborhood again',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'The brief table, first. Type:',
+        cmd: 'ip -br a',
+        teach: 'One line per plug: name, state, address. The fast look before anything else.',
+        expect: 'lo 127.0.0.1/8 · eth0 UP 10.0.0.15/24 · docker0 DOWN',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ip\\s+-b(r|rief)?\\s+a\\s*$' },
+          { kind: 'outputMatches', pattern: '10\\.0\\.0\\.15' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Ring the neighbor twice, not forever. Type:',
+        cmd: 'ping -c 2 homelab',
+        teach: '-c 2 = two rings then stop — the script-friendly ping shape.',
+        expect: 'two replies, 2 transmitted, 2 received',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ping\\s+-c+\\s*\\d+\\s+(.*/)?homelab\\s*$' },
+          { kind: 'outputMatches', pattern: '2 packet[s]? transmitted' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'And check your own street still stands — the gateway. Type:',
+        cmd: 'ping -c 1 10.0.0.1',
+        teach: 'The gateway is the router: the front door of the 10.0.0.x neighborhood. Gateway answers = your LAN is fine.',
+        expect: 'one reply from 10.0.0.1',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ping\\s+-c+\\s*\\d+\\s+10\\.0\\.0\\.1\\s*$' },
+          { kind: 'outputMatches', pattern: '0% packet loss' },
+        ),
+      }),
+    ],
+    solution: ['ip -br a', 'ping -c 2 homelab', 'ping -c 1 10.0.0.1'],
+  },
+
+  'ch13.m2': {
+    label: 'practice: another road to walk',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Walk the road to the weather station. Type:',
+        cmd: 'traceroute weather.island',
+        teach: 'Same trail-walking, different destination: hop 1 is always your router.',
+        expect: '3 hops, first the gateway 10.0.0.1, ending at weather.island',
+        check: all(
+          { kind: 'cmdRan', pattern: '^traceroute\\s+(.*/)?weather\\.island\\s*$' },
+          { kind: 'outputMatches', pattern: '10\\.0\\.0\\.1' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Time the road with three rings. Type:',
+        cmd: 'ping -c 3 weather.island',
+        teach: 'traceroute shows the road; ping times it — jumpiness means the road, not the destination.',
+        expect: '3 replies, 3 transmitted, 3 received',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ping\\s+-c+\\s*\\d+\\s+(.*/)?weather\\.island\\s*$' },
+          { kind: 'outputMatches', pattern: '3 packet[s]? transmitted' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'And compare the short hop next door. Type:',
+        cmd: 'traceroute homelab',
+        teach: 'Neighbor trips cross the same first hop — every journey starts at the gateway.',
+        expect: '3 hops ending at homelab',
+        check: all(
+          { kind: 'cmdRan', pattern: '^traceroute\\s+(.*/)?homelab\\s*$' },
+          { kind: 'outputMatches', pattern: 'homelab' },
+        ),
+      }),
+    ],
+    solution: ['traceroute weather.island', 'ping -c 3 weather.island', 'traceroute homelab'],
+  },
+
+  'ch13.m3': {
+    label: 'practice: more cards from the catalog',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Read the A record of the weather station. Type:',
+        cmd: 'dig weather.island',
+        teach: 'The plain dig: QUESTION, ANSWER SECTION (the A record), and the server that replied.',
+        expect: 'weather.island. IN A 10.0.0.4',
+        check: all(
+          { kind: 'cmdRan', pattern: '^dig\\s+(.*/)?weather\\.island\\s*$' },
+          { kind: 'outputMatches', pattern: 'IN\\s+A\\t10\\.0\\.0\\.4' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Resolve the island mail machine by name. Type:',
+        cmd: 'dig mail.takoshell.io',
+        teach: 'The MX record pointed at mail.takoshell.io — and that name has its own A record. Catalogs all the way down.',
+        expect: 'mail.takoshell.io. IN A 10.0.0.11',
+        check: all(
+          { kind: 'cmdRan', pattern: '^dig\\s+(.*/)?mail\\.takoshell\\.io\\s*$' },
+          { kind: 'outputMatches', pattern: '10\\.0\\.0\\.11' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'And name the server that answers all of this. Type:',
+        cmd: 'cat /etc/resolv.conf',
+        teach: 'resolv.conf: the note saying which DNS server your machine trusts. Wrong file, wrong answers everywhere.',
+        expect: 'the nameserver line (10.0.0.2)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^cat( +-\\w+)* +/etc/resolv\\.conf\\s*$' },
+          { kind: 'outputMatches', pattern: 'nameserver' },
+        ),
+      }),
+    ],
+    solution: ['dig weather.island', 'dig mail.takoshell.io', 'cat /etc/resolv.conf'],
+  },
+
+  'ch13.m4': {
+    label: 'practice: pin the garden gate',
+    story: [
+      'The garden camera drifts too: every reboot, a new address. The harbor master wants it pinned at 10.0.0.60/24 (gateway 10.0.0.1) in /etc/netplan/98-garden.yaml.',
+    ],
+    briefing: [
+      'YOUR GOAL: the yaml sets 10.0.0.60/24 with gateway 10.0.0.1, then sudo netplan apply.',
+    ],
+    goal: {
+      text: '/etc/netplan/98-garden.yaml sets 10.0.0.60/24 with gateway 10.0.0.1, and the config has been applied.',
+      check: all(
+        { kind: 'fileContains', path: '/etc/netplan/98-garden.yaml', pattern: '10\\.0\\.0\\.60/24' },
+        { kind: 'fileContains', path: '/etc/netplan/98-garden.yaml', pattern: '10\\.0\\.0\\.1' },
+        { kind: 'cmdRan', pattern: '^sudo\\s+netplan\\s+apply\\s*$' },
+      ),
+      hints: {
+        idea: 'Same yaml shape as the lesson, new file and numbers — then apply.',
+        tool: 'echo -e with \\n newlines, piped through sudo tee into /etc/netplan/98-garden.yaml, then sudo netplan apply',
+        example: 'echo -e "network:\\n  ethernets:\\n    eth0:\\n      addresses: [10.0.0.60/24]\\n      routes:\\n        - to: default\\n          via: 10.0.0.1" | sudo tee /etc/netplan/98-garden.yaml',
+        solution:
+          'echo -e "network:\\n  ethernets:\\n    eth0:\\n      addresses: [10.0.0.60/24]\\n      routes:\\n        - to: default\\n          via: 10.0.0.1" | sudo tee /etc/netplan/98-garden.yaml  then:  sudo netplan apply',
+      },
+    },
+    solution: [
+      'echo -e "network:\\n  ethernets:\\n    eth0:\\n      addresses: [10.0.0.60/24]\\n      routes:\\n        - to: default\\n          via: 10.0.0.1" | sudo tee /etc/netplan/98-garden.yaml',
+      'sudo netplan apply',
+    ],
+  },
+
+  // ---- course 2 · ch14 The Long Rope ----------------------------------------
+
+  'ch14.m1': {
+    label: 'practice: another nickname to dial',
+    steps: [
+      g({
+        id: 'p0',
+        text: 'Fresh box — ssh\'s folder comes first. Type:',
+        cmd: 'mkdir -p ~/.ssh',
+        teach: '-p keeps it quiet if it already exists. Keys, known hosts and the address book all live here.',
+        expect: '(silence)',
+        check: { kind: 'fileExists', path: '/home/tako/.ssh', fileKind: 'dir' },
+      }),
+      g({
+        id: 'p1',
+        text: 'Open the address book. Type:',
+        cmd: 'nano ~/.ssh/config',
+        teach: 'Your per-user ssh settings — no sudo, it lives next to your keys.',
+        expect: 'nano opens the (empty) config',
+        check: { kind: 'cmdRan', pattern: '^nano\\s+~?/?\\.ssh/config\\s*$' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Add a dock entry — these three lines, then save & exit:',
+        cmd: 'Host dock   /   HostName 10.0.0.7   /   User tako',
+        teach: 'Host names the alias; HostName is the real address; User is who you log in as.',
+        expect: 'back at the prompt',
+        note: 'Three lines:  Host dock  /  HostName 10.0.0.7  /  User tako',
+        check: all(
+          { kind: 'fileContains', path: '/home/tako/.ssh/config', pattern: 'Host\\s+dock' },
+          { kind: 'fileContains', path: '/home/tako/.ssh/config', pattern: 'HostName\\s+10\\.0\\.0\\.7' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Dial by nickname. Type:',
+        cmd: 'ssh dock hostname',
+        teach: 'ssh expands dock → tako@10.0.0.7 automatically. One word, whole journey.',
+        expect: 'homelab',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh\\s+dock\\s+hostname\\s*$' },
+          { kind: 'outputMatches', pattern: '^homelab$' },
+        ),
+      }),
+    ],
+    solution: [
+      'mkdir -p ~/.ssh',
+      'nano ~/.ssh/config',
+      "echo 'Host dock' > ~/.ssh/config",
+      "echo '  HostName 10.0.0.7' >> ~/.ssh/config",
+      "echo '  User tako' >> ~/.ssh/config",
+      'ssh dock hostname',
+    ],
+  },
+
+  'ch14.m2': {
+    label: 'practice: a barge run to the web dock',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Pack a different crate. Type:',
+        cmd: 'echo "cargo: spare sails, one lantern" > cargo.txt',
+        teach: 'The > one-line file maker again — today it is the cargo rsync will carry.',
+        expect: '(silence)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^echo\\s+.+\\s*>\\s*cargo\\.txt\\s*$' },
+          { kind: 'fileContains', path: '/home/tako/cargo.txt', pattern: 'cargo' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Barge it to the website machine. Type:',
+        cmd: 'rsync cargo.txt tako@takoshell.io:~/',
+        teach: 'rsync speaks to any ssh target — the colon says "far side" just like scp.',
+        expect: 'sending incremental file list / cargo.txt',
+        check: all(
+          { kind: 'cmdRan', pattern: '^rsync\\s+cargo\\.txt\\s+tako@takoshell\\.io:\\S*\\s*$' },
+          { kind: 'outputMatches', pattern: 'cargo\\.txt' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Run it again — the barge says no. Type:',
+        cmd: 'rsync cargo.txt tako@takoshell.io:~/',
+        teach: 'Contents match, so rsync sends nothing — the dedup superpower in action.',
+        expect: 'a nothing-new line',
+        check: all(
+          { kind: 'cmdRan', pattern: '^rsync\\s+cargo\\.txt\\s+tako@takoshell\\.io:\\S*\\s*$' },
+          { kind: 'outputMatches', pattern: 'nothing new' },
+        ),
+      }),
+    ],
+    solution: [
+      'echo "cargo: spare sails, one lantern" > cargo.txt',
+      'rsync cargo.txt tako@takoshell.io:~/',
+      'rsync cargo.txt tako@takoshell.io:~/',
+    ],
+  },
+
+  'ch14.m3': {
+    label: 'practice: a tunnel to the gazette',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Dig a tunnel to the website machine on port 9090. Type:',
+        cmd: 'ssh -L 9090:localhost:80 tako@takoshell.io',
+        teach: 'Same -L shape: local 9090 → takoshell.io\'s port 80. The island keeps the tunnel up.',
+        expect: 'tunnel up: localhost:9090 → takoshell:80',
+        check: all(
+          { kind: 'cmdRan', pattern: '^ssh\\s+-L\\s+\\d+:[^:]+:\\d+\\s+\\S+@\\S+\\s*$' },
+          { kind: 'outputMatches', pattern: 'tunnel up' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Walk through it. Type:',
+        cmd: 'curl localhost:9090',
+        teach: 'Your port 9090 is now a window onto the far web server — same magic, different door.',
+        expect: 'the island gazette, served through the pipe',
+        check: all(
+          { kind: 'cmdRan', pattern: '^curl\\s+localhost:9090/?\\s*$' },
+          { kind: 'outputMatches', pattern: 'gazette' },
+        ),
+      }),
+    ],
+    solution: ['ssh -L 9090:localhost:80 tako@takoshell.io', 'curl localhost:9090'],
+  },
+
+  'ch14.m4': {
+    label: 'practice: the web dock was rebuilt too',
+    story: [
+      'The website machine was rebuilt the same night — new host key, and your known_hosts still remembers the old one.',
+    ],
+    briefing: [
+      'YOUR GOAL: forget the stale key for takoshell.io, then reconnect and see the welcome banner.',
+    ],
+    absoluteSeed: { '/home/tako/.ssh/known_hosts': 'takoshell.io ssh-ed25519 SHA256:STALEOLDWEBKEY\n' },
+    goal: {
+      text: 'The stale web key is gone, takoshell.io re-met, and the banner shows.',
+      check: all(
+        { kind: 'fileNotContains', path: '/home/tako/.ssh/known_hosts', pattern: 'STALEOLDWEBKEY' },
+        { kind: 'fileContains', path: '/home/tako/.ssh/known_hosts', pattern: 'SHA256:' },
+        { kind: 'cmdRan', pattern: '^ssh\\s+tako@takoshell\\.io\\s*$' },
+        { kind: 'outputMatches', pattern: 'Welcome to TakoShell OS' },
+      ),
+      hints: {
+        idea: 'The warning names its own cure: forget the old key, reconnect.',
+        tool: 'ssh-keygen -R takoshell.io, then ssh again',
+        example: 'ssh → warning → ssh-keygen -R takoshell.io → ssh → banner',
+        solution: 'ssh tako@takoshell.io (warning)  then:  ssh-keygen -R takoshell.io  then:  ssh tako@takoshell.io',
+      },
+    },
+    solution: ['ssh tako@takoshell.io', 'ssh-keygen -R takoshell.io', 'ssh tako@takoshell.io'],
+  },
+
+  // ---- course 2 · ch15 Night Watch ------------------------------------------
+
+  // (a quieter night for the practice log: 3 failures, then a legitimate login)
+
+
+  'ch15.m1': {
+    label: 'practice: hire the dog on a quiet night',
+    absoluteSeed: { '/var/log/auth.log': QUIET_LOG },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Install the guard dog. Type:',
+        cmd: 'sudo apt install fail2ban',
+        teach: 'Same apt move as the lesson — a service, not a toy: it starts watching the log on install.',
+        expect: 'Setting up fail2ban…',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+apt\\s+install\\s+fail2ban\\s*$' },
+          { kind: 'pkgInstalled', name: 'fail2ban' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Check the kennel ledger. Type:',
+        cmd: 'sudo fail2ban-client status sshd',
+        teach: 'The banned list comes straight from the failures it counted in /var/log/auth.log.',
+        expect: 'the sshd jail report — the rattler 192.0.2.44 banned',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+fail2ban-client\\s+status\\s+sshd\\s*$' },
+          { kind: 'outputMatches', pattern: '192\\.0\\.2\\.44' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'One-word health check. Type:',
+        cmd: 'systemctl is-active fail2ban',
+        teach: 'is-active answers with a bare word — the script-friendly version of status.',
+        expect: 'active',
+        check: all(
+          { kind: 'cmdRan', pattern: '^systemctl\\s+is-active\\s+(fail2ban|fail2ban\\.service)\\s*$' },
+          { kind: 'outputMatches', pattern: '^active$' },
+        ),
+      }),
+    ],
+    solution: ['sudo apt install fail2ban', 'sudo fail2ban-client status sshd', 'systemctl is-active fail2ban'],
+  },
+
+  'ch15.m2': {
+    label: 'practice: throttle the web door too',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Allow https first, plainly. Type:',
+        cmd: 'sudo ufw allow 443/tcp',
+        teach: 'The plain allow you know — in a moment you will replace it with the smarter setting.',
+        expect: 'Rule added',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+allow\\s+(443/tcp|443)\\s*$' },
+          { kind: 'fwRule', pattern: 'allow 443/tcp' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Now upgrade it to a limit — replaces the plain allow. Type:',
+        cmd: 'sudo ufw limit 443/tcp',
+        teach: 'limit on the same port replaces allow: polite visitors pass, hammerers get dropped. Same works for your ssh port.',
+        expect: 'Rule updated (existing rule matched) or Rule added — and the allow is gone',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+limit\\s+(443/tcp|443)\\s*$' },
+          { kind: 'fwRule', pattern: 'limit 443/tcp' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Read the walls. Type:',
+        cmd: 'sudo ufw status verbose',
+        teach: '443/tcp LIMIT IN — the polite-and-punish-hammerers setting, in writing.',
+        expect: '443/tcp LIMIT IN',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+ufw\\s+status\\s+verbose\\s*$' },
+          { kind: 'outputMatches', pattern: 'LIMIT IN' },
+        ),
+      }),
+    ],
+    solution: ['sudo ufw allow 443/tcp', 'sudo ufw limit 443/tcp', 'sudo ufw status verbose'],
+  },
+
+  'ch15.m3': {
+    label: 'practice: patch first, ask later',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Straight to the fixes — no catalog refresh yet. Type:',
+        cmd: 'sudo apt upgrade',
+        teach: 'It works, but answers from a possibly stale catalog — which is why the lesson runs update first. Feel the difference.',
+        expect: 'the upgraded package list',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+apt\\s+upgrade\\s*$' },
+          { kind: 'outputMatches', pattern: 'upgraded' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Now refresh the catalog properly. Type:',
+        cmd: 'sudo apt update',
+        teach: 'update first, upgrade second — the correct order, now that you have felt the difference.',
+        expect: 'Hit: lines and "All packages are up to date."',
+        check: { kind: 'cmdRan', pattern: '^sudo\\s+apt\\s+update\\s*$' },
+      }),
+      g({
+        id: 'p3',
+        text: 'And confirm the hull is clean. Type:',
+        cmd: 'sudo apt upgrade',
+        teach: '0 upgraded = nothing left to fix. Boring is beautiful.',
+        expect: '0 upgraded … all packages are up to date',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+apt\\s+upgrade\\s*$' },
+          { kind: 'outputMatches', pattern: 'up to date' },
+        ),
+      }),
+    ],
+    solution: ['sudo apt upgrade', 'sudo apt update', 'sudo apt upgrade'],
+  },
+
+  'ch15.m4': {
+    label: 'practice: vitals in a different order',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Lungs first this time. Type:',
+        cmd: 'free -h',
+        teach: 'available is the column that matters — what programs can still claim.',
+        expect: 'Mem: 3.8Gi total … 2.3Gi available',
+        check: all(
+          { kind: 'cmdRan', pattern: '^free( +-[a-z]+)*\\s*$' },
+          { kind: 'outputMatches', pattern: 'Mem:' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'The classic killer: disk. Type:',
+        cmd: 'df -h',
+        teach: 'Above ~85% Use% is an incident forming, not a vibe.',
+        expect: '/dev/vda1 at 22%',
+        check: all(
+          { kind: 'cmdRan', pattern: '^df( +-[a-z]+)*\\s*$' },
+          { kind: 'outputMatches', pattern: 'Use%' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Pulse last. Type:',
+        cmd: 'uptime',
+        teach: 'Load average near the core count or below — the island idles at 0.10.',
+        expect: 'up 3 days … load average: 0.10, 0.08, 0.02',
+        check: all(
+          { kind: 'cmdRan', pattern: '^uptime\\s*$' },
+          { kind: 'outputMatches', pattern: 'load average' },
+        ),
+      }),
+    ],
+    solution: ['free -h', 'df -h', 'uptime'],
+  },
+
+  // ---- course 2 · ch16 First Services ---------------------------------------
+
+  'ch16.m1': {
+    label: 'practice: the same server, sharper eyes',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Install the web server again. Type:',
+        cmd: 'sudo apt install nginx',
+        teach: 'Install = service starts + placeholder page lands in /var/www/html.',
+        expect: 'Setting up nginx…',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+apt\\s+install\\s+nginx\\s*$' },
+          { kind: 'pkgInstalled', name: 'nginx' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'One-word alive check. Type:',
+        cmd: 'systemctl is-active nginx',
+        teach: 'The script-friendly health check: a bare active or inactive.',
+        expect: 'active',
+        check: all(
+          { kind: 'cmdRan', pattern: '^systemctl\\s+is-active\\s+(nginx|nginx\\.service)\\s*$' },
+          { kind: 'serviceActive', name: 'nginx', active: true },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'And the visitor\'s view. Type:',
+        cmd: 'curl localhost',
+        teach: 'Serve → ask yourself → read. The deploy loop in one command.',
+        expect: 'Welcome to nginx on the island!',
+        check: all(
+          { kind: 'cmdRan', pattern: '^curl\\s+localhost/?\\s*$' },
+          { kind: 'outputMatches', pattern: 'Welcome to nginx' },
+        ),
+      }),
+    ],
+    solution: ['sudo apt install nginx', 'systemctl is-active nginx', 'curl localhost'],
+  },
+
+  'ch16.m2': {
+    label: 'practice: a quieter page this time',
+    steps: [
+      g({
+        id: 'p0',
+        text: 'Fresh box — install the server first. Type:',
+        cmd: 'sudo apt install nginx',
+        teach: 'Every mission is a fresh island: nginx goes in again, placeholder page and all.',
+        expect: 'Setting up nginx…',
+        check: all(
+          { kind: 'cmdRan', pattern: '^sudo\\s+apt\\s+install\\s+nginx\\s*$' },
+          { kind: 'pkgInstalled', name: 'nginx' },
+        ),
+      }),
+      g({
+        id: 'p1',
+        text: 'See what is served now. Type:',
+        cmd: 'cat /var/www/html/index.html',
+        teach: 'A web page is a file — cat proves there is no magic.',
+        expect: 'the nginx placeholder page',
+        check: all(
+          { kind: 'cmdRan', pattern: '^cat( +-\\w+)* +/var/www/html/index\\.html\\s*$' },
+          { kind: 'outputMatches', pattern: 'Welcome to nginx' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Write the garden-cam page (root folder → sudo tee). Type:',
+        cmd: 'echo "<p>the garden cam is live</p>" | sudo tee /var/www/html/index.html',
+        teach: 'tee WITHOUT -a replaces the file — a fresh page, not an appended one.',
+        expect: 'your line echoed back',
+        check: all(
+          { kind: 'cmdRan', pattern: '^echo\\s+.+\\|\\s*sudo\\s+tee\\s+/var/www/html/index\\.html\\s*$' },
+          { kind: 'fileContains', path: '/var/www/html/index.html', pattern: 'garden cam is live' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Refresh the visitor\'s view. Type:',
+        cmd: 'curl localhost',
+        teach: 'Edit → serve → verify. No restart needed — nginx serves the file as it is.',
+        expect: 'the garden cam is live',
+        check: all(
+          { kind: 'cmdRan', pattern: '^curl\\s+localhost/?\\s*$' },
+          { kind: 'outputMatches', pattern: 'garden cam is live' },
+        ),
+      }),
+    ],
+    solution: [
+      'sudo apt install nginx',
+      'cat /var/www/html/index.html',
+      'echo "<p>the garden cam is live</p>" | sudo tee /var/www/html/index.html',
+      'curl localhost',
+    ],
+  },
+
+  'ch16.m3': {
+    label: 'practice: a Sunday appointment',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Write the tidy script. Type:',
+        cmd: 'echo "echo tidy sweep done" > tidy.sh',
+        teach: 'A one-line script — the real one would sweep logs or temp files.',
+        expect: '(silence)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^echo\\s+.+\\s*>\\s*tidy\\.sh\\s*$' },
+          { kind: 'fileContains', path: '/home/tako/tidy.sh', pattern: 'tidy sweep' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Executable bit on. Type:',
+        cmd: 'chmod +x tidy.sh',
+        teach: 'cron runs it as a program, so it needs the x bit.',
+        expect: '(silence)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^chmod\\s+\\+x\\s+tidy\\.sh\\s*$' },
+          { kind: 'fileModeIs', path: '/home/tako/tidy.sh', mode: '755' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Schedule it: 4:30 on SUNDAYS. Type:',
+        cmd: 'echo "30 4 * * 0 /home/tako/tidy.sh" | crontab -',
+        teach: 'The fifth field is weekday: 0 = Sunday. So 30 4 * * 0 = 4:30 AM every Sunday.',
+        expect: '(silence — the schedule is installed)',
+        check: all(
+          { kind: 'cmdRan', pattern: '^echo\\s+.+\\|\\s*crontab\\s+-\\s*$' },
+          { kind: 'cronHas', pattern: '30 4 \\* \\* 0 .*/home/tako/tidy\\.sh' },
+        ),
+      }),
+      g({
+        id: 'p4',
+        text: 'Read the schedule back. Type:',
+        cmd: 'crontab -l',
+        teach: 'Schedules get read back like firewalls — trust output, not hope.',
+        expect: '30 4 * * 0 /home/tako/tidy.sh',
+        check: all(
+          { kind: 'cmdRan', pattern: '^crontab\\s+-l\\s*$' },
+          { kind: 'outputMatches', pattern: '/home/tako/tidy\\.sh' },
+        ),
+      }),
+    ],
+    solution: [
+      'echo "echo tidy sweep done" > tidy.sh',
+      'chmod +x tidy.sh',
+      'echo "30 4 * * 0 /home/tako/tidy.sh" | crontab -',
+      'crontab -l',
+    ],
+  },
+
+  'ch16.m4': {
+    label: 'practice: padlocks on other doors',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'The academy page, plain http. Type:',
+        cmd: 'curl http://takoshell.io/academy',
+        teach: 'Plain door again — the page arrives unencrypted.',
+        expect: 'the academy page with the password of the day',
+        check: all(
+          { kind: 'cmdRan', pattern: '^curl\\s+http://takoshell\\.io/academy/?\\s*$' },
+          { kind: 'outputMatches', pattern: 'honk-honk-42' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'The same page through the padlock. Type:',
+        cmd: 'curl https://takoshell.io/academy',
+        teach: 'https: = same content inside TLS — a stranger on the wifi sees noise, not passwords.',
+        expect: 'the same page, encrypted in transit',
+        check: all(
+          { kind: 'cmdRan', pattern: '^curl\\s+https://takoshell\\.io/academy/?\\s*$' },
+          { kind: 'outputMatches', pattern: 'honk-honk-42' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'And confirm your own box still lacks the lock. Type:',
+        cmd: 'curl https://localhost',
+        teach: 'Refused: no certificate installed on the island nginx yet — the gap you now know how to name.',
+        expect: 'an error about no TLS configured',
+        check: all(
+          { kind: 'cmdRan', pattern: '^curl\\s+https://localhost/?\\s*$' },
+          { kind: 'outputMatches', pattern: 'no TLS configured' },
+        ),
+      }),
+    ],
+    solution: ['curl http://takoshell.io/academy', 'curl https://takoshell.io/academy', 'curl https://localhost'],
+  },
+
+  'ch16.m5': {
+    label: 'practice: ship the beacon page',
+    story: [
+      'Night shift: the beacon needs its own page up behind the firewall before the tide turns. Same checklist, new content.',
+    ],
+    briefing: [
+      'YOUR GOAL: nginx installed & running · /var/www/html/index.html contains BEACON · 80/tcp allowed · ufw enabled · curl localhost shows the beacon.',
+    ],
+    goal: {
+      text: 'nginx active · beacon page in place · 80/tcp allowed · ufw enabled · curl localhost prints the beacon.',
+      check: all(
+        { kind: 'serviceActive', name: 'nginx', active: true },
+        { kind: 'pkgInstalled', name: 'nginx' },
+        { kind: 'fileContains', path: '/var/www/html/index.html', pattern: 'BEACON' },
+        { kind: 'fwRule', pattern: 'allow 80/tcp' },
+        { kind: 'fwEnabled', enabled: true },
+        { kind: 'cmdRan', pattern: '^curl\\s+localhost/?\\s*$' },
+        { kind: 'outputMatches', pattern: 'BEACON' },
+      ),
+      hints: {
+        idea: 'Install, personalize with sudo tee, open the web door, raise the walls, verify.',
+        tool: 'sudo apt install nginx · echo … | sudo tee /var/www/html/index.html · sudo ufw allow 80/tcp · sudo ufw enable · curl localhost',
+        example: 'echo "<h1>BEACON LIT</h1>" | sudo tee /var/www/html/index.html — then curl localhost',
+        solution:
+          'sudo apt install nginx  ·  echo "<h1>BEACON LIT</h1>" | sudo tee /var/www/html/index.html  ·  sudo ufw allow 80/tcp  ·  sudo ufw enable  ·  curl localhost',
+      },
+    },
+    solution: [
+      'sudo apt install nginx',
+      'echo "<h1>BEACON LIT</h1>" | sudo tee /var/www/html/index.html',
+      'sudo ufw allow 80/tcp',
+      'sudo ufw enable',
+      'curl localhost',
     ],
   },
 }

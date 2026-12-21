@@ -94,6 +94,22 @@ export class ShellSession {
   activeCancel: (() => void) | null = null
   /** packages installed via the simulated apt (chapter 7) */
   installedPkgs: string[] = []
+  /** simulated ufw firewall state (networking & security course) */
+  fwEnabled = false
+  /** canonical rule strings, e.g. "allow 22/tcp", "deny from 203.0.113.66" */
+  fwRules: string[] = []
+  /** files copied to simulated remote machines via scp: host -> name -> content */
+  remoteFiles: Record<string, Record<string, string>> = {}
+  /** hosts where ssh-copy-id installed our public key */
+  sshKeyAuth: Record<string, boolean> = {}
+  /** simulated systemd units, e.g. nginx/sshd: active + enabled-on-boot */
+  services: Record<string, { active: boolean; enabled: boolean }> = {}
+  /** ssh -L local forwards: local port -> remote host:port */
+  tunnels: Record<string, { host: string; port: string }> = {}
+  /** the user's crontab (crontab - / FILE) */
+  crontab = ''
+  /** apt upgrade ran once this session (the catalog is "up to date" after) */
+  aptUpgraded = false
   /** fake system processes (chapter 6); missions may seed their own */
   systemProcs: SysProc[] = [
     { pid: 1, user: 'root', cmd: '/sbin/init', cpu: 0.1, mem: 12, state: 'running' },
@@ -131,6 +147,13 @@ export class ShellSession {
       sudo: this.sudoLectureShown,
       pkgs: this.installedPkgs,
       procs: this.systemProcs,
+      fw: { enabled: this.fwEnabled, rules: this.fwRules },
+      remote: this.remoteFiles,
+      keyauth: this.sshKeyAuth,
+      services: this.services,
+      tunnels: this.tunnels,
+      crontab: this.crontab,
+      aptUpgraded: this.aptUpgraded,
     })
   }
 
@@ -146,6 +169,14 @@ export class ShellSession {
     sess.sudoLectureShown = s.sudo ?? false
     sess.installedPkgs = s.pkgs ?? []
     sess.systemProcs = s.procs ?? sess.systemProcs
+    sess.fwEnabled = s.fw?.enabled ?? false
+    sess.fwRules = s.fw?.rules ?? []
+    sess.remoteFiles = s.remote ?? {}
+    sess.sshKeyAuth = s.keyauth ?? {}
+    sess.services = s.services ?? {}
+    sess.tunnels = s.tunnels ?? {}
+    sess.crontab = s.crontab ?? ''
+    sess.aptUpgraded = s.aptUpgraded ?? false
     return sess
   }
 

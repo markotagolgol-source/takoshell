@@ -151,6 +151,8 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       if (!next.badges.includes('first-contact')) next.badges.push('first-contact')
       if (hintsUsed === 0 && !next.badges.includes('flawless')) next.badges.push('flawless')
       if (streak >= 3 && !next.badges.includes('on-fire')) next.badges.push('on-fire')
+      // missions may carry their own milestone badge (the homelab capstone)
+      if (mission.badge && !next.badges.includes(mission.badge)) next.badges.push(mission.badge)
 
       pushToast('mission', `${mission.emoji} Mission complete: ${mission.title}`, 'The island is a little prouder today.')
       pushToast('xp', `+${mission.xp} XP`)

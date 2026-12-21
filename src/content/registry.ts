@@ -1,9 +1,11 @@
 // ---------------------------------------------------------------------------
 // registry.ts — the content catalog. This is the ONLY content file the app
 // knows about; the engine never imports missions directly.
+// CHAPTERS is the flat play order (unlock logic walks it); COURSES is the
+// display grouping on the map ("categories"). Same chapters, two views.
 // ---------------------------------------------------------------------------
 
-import { Chapter, Mission } from './types'
+import { Chapter, Course, Mission } from './types'
 import { PRACTICE } from './practice'
 import { CHAPTER_1 } from './ch01'
 import { CHAPTER_2 } from './ch02'
@@ -13,7 +15,17 @@ import { CHAPTER_5 } from './ch05'
 import { CHAPTER_6 } from './ch06'
 import { CHAPTER_7 } from './ch07'
 import { CHAPTER_8 } from './ch08'
+import { CHAPTER_9 } from './ch09'
+import { CHAPTER_10 } from './ch10'
+import { CHAPTER_11 } from './ch11'
+import { CHAPTER_12 } from './ch12'
+import { CHAPTER_13 } from './ch13'
+import { CHAPTER_14 } from './ch14'
+import { CHAPTER_15 } from './ch15'
+import { CHAPTER_16 } from './ch16'
 
+// play order inside the netsec course: intro → depth, and the capstone last.
+// (chapter ids are opaque — ch13/14/15/16 are the depth chapters)
 export const CHAPTERS: Chapter[] = [
   CHAPTER_1,
   CHAPTER_2,
@@ -23,7 +35,49 @@ export const CHAPTERS: Chapter[] = [
   CHAPTER_6,
   CHAPTER_7,
   CHAPTER_8,
+  CHAPTER_9,
+  CHAPTER_13,
+  CHAPTER_10,
+  CHAPTER_14,
+  CHAPTER_11,
+  CHAPTER_15,
+  CHAPTER_16,
+  CHAPTER_12,
 ]
+
+/**
+ * The two courses ("categories") on the map. They are INDEPENDENT: both start
+ * open, each sequences its own chapters, and neither gates the other. The
+ * sidebar on the map is the entry point (Start / Continue per course).
+ */
+export const COURSES: Course[] = [
+  {
+    id: 'linux',
+    title: 'Linux Basics',
+    emoji: '🐧',
+    blurb: 'From first command to working scripts — the Shell Island arc.',
+    chapterIds: ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7', 'ch8'],
+  },
+  {
+    id: 'netsec',
+    title: 'Networking & Security Basics',
+    emoji: '🌐',
+    blurb: 'Addressing, DNS, ssh, firewalls, services — every basic a homelab needs, capstone included.',
+    chapterIds: ['ch9', 'ch13', 'ch10', 'ch14', 'ch11', 'ch15', 'ch16', 'ch12'],
+  },
+]
+
+export function courseOf(chapterId: string): Course | undefined {
+  return COURSES.find((c) => c.chapterIds.includes(chapterId))
+}
+
+export function chaptersOf(courseId: string): Chapter[] {
+  const course = COURSES.find((c) => c.id === courseId)
+  if (!course) return []
+  return course.chapterIds
+    .map((id) => CHAPTERS.find((ch) => ch.id === id))
+    .filter((ch): ch is Chapter => !!ch)
+}
 
 export function allMissions(): Mission[] {
   // practice sets live in their own annex file, attached here so the rest of
@@ -41,23 +95,42 @@ export function getChapter(id: string): Chapter | undefined {
   return CHAPTERS.find((c) => c.id === id)
 }
 
-/** Missions unlock in order within a chapter; chapters unlock in order. */
+/**
+ * Missions unlock within their own course: the first mission of EVERY course
+ * is always open (the courses are independent — you can start Networking &
+ * Security from minute one), and later missions need their in-course
+ * predecessor done. The sequence is the course's chapterIds order.
+ */
 export function isMissionUnlocked(save: { missions: Record<string, { status: string }> }, id: string): boolean {
   const flat = allMissions()
   const idx = flat.findIndex((m) => m.id === id)
   if (idx <= 0) return true
+  const mission = flat[idx]
+  const course = courseOf(mission.chapterId)
+  if (course) {
+    const seq = chaptersOf(course.id).flatMap((c) => c.missions.map((m) => m.id))
+    const pos = seq.indexOf(id)
+    if (pos <= 0) return true
+    return save.missions[seq[pos - 1]]?.status === 'done'
+  }
   const prev = flat[idx - 1]
   return save.missions[prev.id]?.status === 'done'
 }
 
 /**
- * A chapter opens when every mission of the previous chapter is done —
- * the fog lifts from the trail, piece by piece.
+ * A chapter opens when every mission of the previous chapter IN ITS OWN
+ * COURSE is done — the fog lifts from the trail, piece by piece. The first
+ * chapter of every course starts open.
  */
 export function isChapterUnlocked(save: { missions: Record<string, { status: string }> }, chapterIndex: number): boolean {
-  if (chapterIndex <= 0) return true
-  const prev = CHAPTERS[chapterIndex - 1]
-  return prev.missions.every((m) => save.missions[m.id]?.status === 'done')
+  const chapter = CHAPTERS[chapterIndex]
+  if (!chapter) return true
+  const course = courseOf(chapter.id)
+  if (!course) return true
+  const pos = course.chapterIds.indexOf(chapter.id)
+  if (pos <= 0) return true
+  const prev = CHAPTERS.find((c) => c.id === course.chapterIds[pos - 1])
+  return prev ? prev.missions.every((m) => save.missions[m.id]?.status === 'done') : true
 }
 
 export function firstMissionId(): string {

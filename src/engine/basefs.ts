@@ -7,11 +7,13 @@
 import { Fs, FsNode, FsSpec } from './fs'
 
 const USR_BIN = [
-  'awk', 'basename', 'bash', 'cat', 'chmod', 'chown', 'clear', 'cp', 'cut', 'date', 'df',
-  'diff', 'du', 'echo', 'env', 'find', 'grep', 'head', 'hostname', 'id', 'kill', 'less',
-  'ln', 'ls', 'man', 'mkdir', 'mv', 'nano', 'ping', 'pwd', 'rm', 'rmdir', 'sed', 'sleep',
-  'sort', 'tail', 'tar', 'touch', 'tr', 'true', 'false', 'uname', 'uniq', 'vim', 'wc',
-  'wget', 'which', 'whoami', 'curl',
+  'awk', 'basename', 'bash', 'cat', 'chmod', 'chown', 'clear', 'cp', 'crontab', 'cut', 'date',
+  'df', 'diff', 'dig', 'du', 'echo', 'env', 'find', 'free', 'grep', 'head', 'hostname',
+  'hostnamectl', 'id', 'ip', 'kill', 'less', 'ln', 'ls', 'man', 'mkdir', 'mv', 'nano',
+  'netplan', 'nslookup', 'ping', 'pwd', 'rm', 'rmdir', 'rsync', 'scp', 'sed', 'sleep', 'sort',
+  'ssh', 'ssh-copy-id', 'ssh-keygen', 'ss', 'systemctl', 'tail', 'tar', 'tee', 'touch', 'tr',
+  'traceroute', 'true', 'false', 'ufw', 'uname', 'uniq', 'uptime', 'vim', 'wc', 'wget',
+  'which', 'whoami', 'curl',
 ]
 
 const SYSLOG = `Dec 17 06:25:01 takoshell systemd[1]: Started Daily apt download activities.
@@ -50,7 +52,8 @@ function buildSpec(): FsSpec {
     },
     etc: {
       hostname: 'takoshell\n',
-      hosts: '127.0.0.1\tlocalhost\n127.0.1.1\tshellfu\n10.0.0.9\tshellfu.io\n10.0.0.4\tweather.island\n',
+      hosts:
+        '127.0.0.1\tlocalhost\n127.0.1.1\tshellfu\n10.0.0.9\tshellfu.io\n10.0.0.4\tweather.island\n10.0.0.7\thomelab\n',
       'os-release': OS_RELEASE,
       passwd:
         'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n' +
@@ -58,7 +61,9 @@ function buildSpec(): FsSpec {
       group:
         'root:x:0:\ndaemon:x:1:\nwww-data:x:33:\nsudo:x:27:tako\ntako:x:1000:\n',
       shells: '/bin/sh\n/bin/bash\n/bin/takoshell\n',
+      'resolv.conf': { kind: 'file', content: 'nameserver 10.0.0.2\noptions edns0 trust-ad\nsearch island\n', mode: 0o644, uid: 'root', gid: 'root' },
       apt: { 'sources.list': 'deb http://repo.takoshell.local takoshell main\n' },
+      netplan: { kind: 'dir', mode: 0o755, uid: 'root', gid: 'root' },
     },
     home: {
       tako: {

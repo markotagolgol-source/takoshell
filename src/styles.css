@@ -295,11 +295,154 @@ pre.solution {
 /* ---- map ---- */
 
 .map-body {
-  max-width: 860px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 22px 16px 60px;
+  padding: 22px 20px 60px 8px;
   display: grid;
-  gap: 22px;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* --- LEFT: course navigation (start / continue a course) ---------------- */
+
+.course-nav {
+  position: sticky;
+  top: 74px;
+  display: grid;
+  gap: 12px;
+}
+
+.course-nav-title {
+  margin: 0 0 2px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+.course-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+.course-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.course-card.done {
+  border-color: rgba(87, 217, 138, 0.45);
+}
+
+.course-card-head {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+
+.course-card-head h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: 0.2px;
+}
+
+.course-card-name p {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+}
+
+.course-emoji {
+  font-size: 34px;
+}
+
+.course-bar {
+  height: 6px;
+  margin-top: 10px;
+  background: var(--panel2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.course-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.course-complete {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--good);
+}
+
+.course-action {
+  margin-top: 12px;
+  width: 100%;
+  background: linear-gradient(120deg, #1d2436, #23304d);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 12px;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: transform 0.12s ease;
+}
+
+.course-action:hover {
+  transform: translateY(-1px);
+}
+
+.course-nav-hint {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* --- narrow screens: the nav folds above the chapters -------------------- */
+
+@media (max-width: 900px) {
+  .map-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .course-nav {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .course-nav-title,
+  .course-nav-hint {
+    display: none;
+  }
+}
+
+/* --- RIGHT: the chapters (grouped per course for the scroll anchors) ----- */
+
+.course {
+  display: grid;
+  gap: 14px;
+  scroll-margin-top: 74px;
+}
+
+.chapter {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
 }
 
 .continue-card {

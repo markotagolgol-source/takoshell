@@ -275,6 +275,35 @@ describe('scripting', () => {
   })
 })
 
+describe('apt permissions', () => {
+  async function runBoth(sess: ShellSession, line: string) {
+    const o: string[] = []
+    const e: string[] = []
+    const rc = await sess.runLine(line, { out: (s) => o.push(s), err: (s) => e.push(s) })
+    return { rc, stdout: o.join(''), stderr: e.join('') }
+  }
+
+  it('apt update without sudo reaches the repo, then fails on permission', async () => {
+    const sess = makeSess()
+    const { rc, stdout, stderr } = await runBoth(sess, 'apt update')
+    expect(stdout).toContain('Hit:1') // reading the catalog is allowed — it got that far
+    expect(stderr).toContain('permission denied')
+    expect(stderr).toContain('sudo apt update')
+    expect(rc).not.toBe(0)
+    // and with sudo it succeeds
+    const ok = await runBoth(sess, 'sudo apt update')
+    expect(ok.rc).toBe(0)
+    expect(ok.stdout).toContain('All packages are up to date')
+  })
+
+  it('apt install without sudo still refuses (regression guard)', async () => {
+    const sess = makeSess()
+    const { rc, stderr } = await runBoth(sess, 'apt install cowsay')
+    expect(rc).not.toBe(0)
+    expect(stderr).toContain('permission denied')
+  })
+})
+
 describe('globs', () => {
   it('expands * without crossing / or matching dotfiles', () => {
     const sess = makeSess({ a: '1', b: '2', '.secret': 'x', sub: { c: '3' } as never })
@@ -485,5 +514,171 @@ describe('id resolves group GIDs from /etc/group', () => {
   it('groups still prints bare names', async () => {
     const sess = makeSess()
     expect(await run(sess, 'groups')).toBe('tako sudo\n')
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Networking & Security course — engine behavior of the simulated netsec set
+// ---------------------------------------------------------------------------
+
+describe('networking & security commands', () => {
+  it('ip a reveals interfaces; ip route names the gateway', async () => {
+    const sess = makeSess()
+    expect(await run(sess, 'ip a')).toMatch(/inet 10\.0\.0\.15\/24/)
+    expect(await run(sess, 'ip a show lo')).toMatch(/127\.0\.0\.1\/8/)
+    expect(await run(sess, 'ip route')).toMatch(/default via 10\.0\.0\.1/)
+    expect(await run(sess, 'ip r')).toMatch(/default via 10\.0\.0\.1/)
+  })
+
+  it('nslookup resolves the DNS zone and flags /etc/hosts hits', async () => {
+    const sess = makeSess()
+    expect(await run(sess, 'nslookup takoshell.io')).toMatch(/Address: 10\.0\.0\.9/)
+    expect(await run(sess, 'nslookup homelab')).toMatch(/10\.0\.0\.7.*\/etc\/hosts/s)
+    const errs: string[] = []
+    const rc = await sess.runLine('nslookup banana.fruit', { err: (s) => errs.push(s) })
+    expect(rc).toBe(1)
+    expect(errs.join('')).toMatch(/NXDOMAIN/)
+  })
+
+  it('ping resolves names through /etc/hosts and IP literals answer', async () => {
+    const sess = makeSess()
+    sess.fs.createFileDeep('/etc/hosts', '10.0.0.21 dock\n', 'root')
+    expect(await run(sess, 'ping dock')).toMatch(/PING dock \(10\.0\.0\.21\)/)
+    expect(await run(sess, 'ping 10.0.0.55')).toMatch(/0% packet loss/)
+  })
+
+  it('echo | sudo tee -a appends to root files; without sudo it fails honestly', async () => {
+    const sess = makeSess()
+    await run(sess, 'echo "10.0.0.21 dock" | sudo tee -a /etc/hosts')
+    expect(sess.fs.get('/etc/hosts', 'root').content).toMatch(/10\.0\.0\.21\s+dock/)
+    // the engine refuses a plain redirect into a root file (why the sudo tee
+    // idiom exists) — bash would print "Permission denied" and move on
+    await expect(sess.runLine('echo "nope" > /etc/hosts', { out: () => {}, err: () => {} })).rejects.toThrow(/Permission denied/)
+  })
+
+  it('ssh one-shot runs on the far machine; plain ssh shows the banner', async () => {
+    const sess = makeSess()
+    // first connection: the real host-key handshake (authenticity notice), then the answer
+    expect(await run(sess, 'ssh tako@homelab hostname')).toMatch(/authenticity of host.*\n.*homelab\n/s)
+    expect(sess.fs.get('/home/tako/.ssh/known_hosts', 'tako').content).toMatch(/homelab ssh-ed25519 SHA256:/)
+    // now that the key is known, the answer comes back clean
+    expect(await run(sess, 'ssh tako@homelab hostname')).toBe('homelab\n')
+    expect(await run(sess, 'ssh tako@homelab')).toMatch(/Welcome to TakoShell OS/)
+    expect(await run(sess, 'ssh tako@homelab uname -a')).toMatch(/Linux homelab/)
+    const errs: string[] = []
+    await sess.runLine('ssh tako@nowhere.island hostname', { err: (s) => errs.push(s) })
+    expect(errs.join('')).toMatch(/Could not resolve hostname/)
+  })
+
+  it('a changed host key is refused until the stale key is forgotten', async () => {
+    const sess = makeSess()
+    await run(sess, 'ssh tako@homelab hostname') // learn the current key
+    // the server was rebuilt: stale key in known_hosts
+    sess.fs.createFile('/home/tako/.ssh/known_hosts', 'homelab ssh-ed25519 SHA256:OLDREBUILTKEY\n', { user: 'tako' })
+    const errs: string[] = []
+    const rc = await sess.runLine('ssh tako@homelab hostname', { out: () => {}, err: (s) => errs.push(s) })
+    expect(rc).toBe(255)
+    expect(errs.join('')).toMatch(/REMOTE HOST IDENTIFICATION HAS CHANGED/)
+    await run(sess, 'ssh-keygen -R homelab')
+    expect(await run(sess, 'ssh tako@homelab hostname')).toMatch(/homelab/)
+  })
+
+  it('ssh -L digs a tunnel that curl localhost can walk through', async () => {
+    const sess = makeSess()
+    await run(sess, 'ssh -L 8080:localhost:80 tako@homelab')
+    expect(await run(sess, 'curl localhost:8080')).toMatch(/The Homelab Dock/)
+  })
+
+  it('ssh config aliases expand like a tiny address book', async () => {
+    const sess = makeSess()
+    sess.fs.mkdir('/home/tako/.ssh', { user: 'tako' })
+    sess.fs.createFile('/home/tako/.ssh/config', 'Host lab\n  HostName 10.0.0.7\n  User tako\n', { user: 'tako' })
+    expect(await run(sess, 'ssh lab hostname')).toMatch(/authenticity of host.*\n.*homelab\n/s)
+  })
+
+  it('ssh localhost refuses until openssh-server is installed', async () => {
+    const sess = makeSess()
+    const errs: string[] = []
+    await sess.runLine('ssh tako@localhost hostname', { err: (s) => errs.push(s) })
+    expect(errs.join('')).toMatch(/Connection refused/)
+    await run(sess, 'sudo apt install openssh-server')
+    expect(await run(sess, 'ssh tako@localhost hostname')).toBe('takoshell\n')
+  })
+
+  it('the key ceremony: keygen writes the pair, copy-id flips the auth, banner notices', async () => {
+    const sess = makeSess()
+    await run(sess, 'ssh-keygen -t ed25519')
+    const pub = sess.fs.get('/home/tako/.ssh/id_ed25519.pub', 'tako')
+    expect(pub.content).toMatch(/^ssh-ed25519 .+ tako@takoshell/)
+    expect(sess.fs.get('/home/tako/.ssh/id_ed25519', 'tako').mode & 0o777).toBe(0o600)
+    await run(sess, 'ssh-copy-id tako@homelab')
+    expect(await run(sess, 'ssh tako@homelab')).toMatch(/authenticated with YOUR key/)
+  })
+
+  it('ssh-copy-id without a key errors instead of pretending', async () => {
+    const sess = makeSess()
+    const errs: string[] = []
+    await sess.runLine('ssh-copy-id tako@homelab', { err: (s) => errs.push(s) })
+    expect(errs.join('')).toMatch(/no identities found/)
+  })
+
+  it('scp ships files to the far machine and they are readable over ssh only', async () => {
+    const sess = makeSess({ 'manifest.txt': 'rope, bucket\n' })
+    expect(await run(sess, 'scp manifest.txt tako@homelab:~/')).toMatch(/100%/)
+    expect(await run(sess, 'ssh tako@homelab cat manifest.txt')).toMatch(/rope, bucket/)
+    expect(await run(sess, 'ssh tako@homelab ls')).toMatch(/manifest\.txt/)
+    // pulling a file that was never shipped fails honestly
+    const errs: string[] = []
+    await sess.runLine('scp tako@homelab:~/ghost.txt ./g.txt', { err: (s) => errs.push(s) })
+    expect(errs.join('')).toMatch(/No such file/)
+  })
+
+  it('ss lists listening ports; :22 appears only after openssh-server', async () => {
+    const sess = makeSess()
+    expect(await run(sess, 'ss -tln')).toMatch(/:80/)
+    expect(await run(sess, 'ss -tln')).not.toMatch(/:22/)
+    await run(sess, 'sudo apt install openssh-server')
+    expect(await run(sess, 'ss -tln')).toMatch(/:22/)
+  })
+
+  it('ufw needs sudo, tracks state, and renders rules', async () => {
+    const sess = makeSess()
+    const errs: string[] = []
+    await sess.runLine('ufw status', { err: (s) => errs.push(s) })
+    expect(errs.join('')).toMatch(/You need to be root/)
+    expect(await run(sess, 'sudo ufw status')).toMatch(/Status: inactive/)
+    expect(await run(sess, 'sudo ufw enable')).toMatch(/Firewall is active/)
+    await run(sess, 'sudo ufw allow 22/tcp')
+    await run(sess, 'sudo ufw deny from 203.0.113.66')
+    const status = await run(sess, 'sudo ufw status')
+    expect(status).toMatch(/22\/tcp\s+ALLOW\s+IN/)
+    expect(status).toMatch(/Anywhere\s+DENY\s+IN\s+203\.0\.113\.66/)
+    expect(sess.fwRules).toEqual(['allow 22/tcp', 'deny from 203.0.113.66'])
+  })
+
+  it('ufw allow OpenSSH is the friendly spelling of allow 22/tcp', async () => {
+    const sess = makeSess()
+    await run(sess, 'sudo ufw allow OpenSSH')
+    expect(sess.fwRules).toEqual(['allow 22/tcp'])
+  })
+
+  it('hostnamectl renames the machine: env, /etc/hostname and the prompt agree', async () => {
+    const sess = makeSess()
+    expect(await run(sess, 'hostnamectl')).toMatch(/Static hostname: takoshell/)
+    await run(sess, 'sudo hostnamectl set-hostname homelab')
+    expect(sess.env.HOSTNAME).toBe('homelab')
+    expect(sess.fs.get('/etc/hostname', 'root').content).toMatch(/homelab/)
+    expect(await run(sess, 'hostname')).toBe('homelab\n')
+    const errs: string[] = []
+    await sess.runLine('hostnamectl set-hostname nope', { err: (s) => errs.push(s) })
+    expect(errs.join('')).toMatch(/permission denied/)
+  })
+
+  it('the new commands appear in help and man', async () => {
+    const sess = makeSess()
+    expect(await run(sess, 'help')).toMatch(/Network & security/)
+    expect(await run(sess, 'man ufw')).toMatch(/SYNOPSIS/)
+    expect(await run(sess, 'man ssh-keygen')).toMatch(/never share/)
+    expect(await run(sess, 'man tee')).toMatch(/sudo/)
   })
 })

@@ -17,6 +17,7 @@ import {
 import { CmdError, Io, ShellSession } from './shell'
 import { ManPage } from './manpages'
 import { EXTRA_COMMANDS, killCmdEx } from './commands-extra'
+import { NETSEC_COMMANDS } from './commands-netsec'
 
 export interface CmdCtx {
   sess: ShellSession
@@ -939,10 +940,11 @@ const uname: CmdDef = {
   run: (ctx) => {
     const { flags } = parseFlags(ctx.argv.slice(1))
     const kernel = '6.6.6-takoshell'
+    const host = S(ctx).env.HOSTNAME
     if (flags.has('a'))
-      out(ctx, `Linux takoshell ${kernel} #1 SMP TAKOSHELL_OCTO x86_64 GNU/Linux\n`)
+      out(ctx, `Linux ${host} ${kernel} #1 SMP TAKOSHELL_OCTO x86_64 GNU/Linux\n`)
     else if (flags.has('r')) out(ctx, kernel + '\n')
-    else if (flags.has('n')) out(ctx, 'takoshell\n')
+    else if (flags.has('n')) out(ctx, host + '\n')
     else if (flags.has('m')) out(ctx, 'x86_64\n')
     else out(ctx, 'Linux\n')
     return 0
@@ -1095,11 +1097,12 @@ const helpCmd: CmdDef = {
     const D = '\x1b[0m'
     const groups: [string, string[]][] = [
       ['Look around', ['pwd', 'ls', 'cd', 'cat', 'find', 'which', 'history', 'clear', 'help']],
-      ['Make & change things', ['mkdir', 'touch', 'cp', 'mv', 'rm', 'rmdir', 'echo', 'sed']],
+      ['Make & change things', ['mkdir', 'touch', 'cp', 'mv', 'rm', 'rmdir', 'echo', 'sed', 'tee']],
       ['Read text like a ninja', ['grep', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut', 'tr']],
       ['Editors', ['nano', 'vim', 'top']],
-      ['Who & where', ['whoami', 'id', 'groups', 'hostname', 'uname', 'date', 'env']],
-      ['Processes & packages', ['ps', 'kill', 'jobs', 'fg', 'sleep', 'du', 'df', 'apt', 'ping', 'curl', 'wget']],
+      ['Who & where', ['whoami', 'id', 'groups', 'hostname', 'hostnamectl', 'uname', 'date', 'env', 'uptime', 'free']],
+      ['Processes & packages', ['ps', 'kill', 'jobs', 'fg', 'sleep', 'du', 'df', 'apt', 'systemctl', 'crontab']],
+      ['Network & security', ['ip', 'nslookup', 'dig', 'traceroute', 'ping', 'curl', 'wget', 'ssh', 'scp', 'rsync', 'ssh-keygen', 'ssh-copy-id', 'ss', 'ufw', 'fail2ban-client']],
       ['Shell tricks', ['export', 'unset', 'man', 'true', 'false', 'test', '[', 'sudo', 'chmod', 'chown', 'cowsay']],
     ]
     out(ctx, `\n${C}TakoShell command scroll${D} — the tools you have unlocked so far:\n\n`)
@@ -1374,6 +1377,7 @@ export const COMMANDS: Record<string, CmdDef> = {
   vi: appStub('vi', 'usage: vi FILE (same as vim here)'),
   top: appStub('top', 'usage: top — q quits'),
   ...EXTRA_COMMANDS,
+  ...NETSEC_COMMANDS,
   kill: killCmdEx,
   rmdir,
   touch,

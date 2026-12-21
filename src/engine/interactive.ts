@@ -153,7 +153,8 @@ export class InteractiveShell {
     if (path === home) path = '~'
     else if (path.startsWith(home + '/')) path = '~' + path.slice(home.length)
     if (this.pending !== '') return '> '
-    return `\x1b[1;32m${user}@takoshell\x1b[0m:\x1b[1;34m${path}\x1b[0m$ `
+    const host = this.sess.env.HOSTNAME || 'takoshell'
+    return `\x1b[1;32m${user}@${host}\x1b[0m:\x1b[1;34m${path}\x1b[0m$ `
   }
 
   private promptWidth(): number {

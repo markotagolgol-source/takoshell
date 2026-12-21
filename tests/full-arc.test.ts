@@ -4,10 +4,10 @@
 // the game uses. If any mission cannot be completed, this file fails.
 // ---------------------------------------------------------------------------
 
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { baseFs } from '../src/engine/basefs'
 import { evalCheck } from '../src/game/checker'
-import { allMissions, CHAPTERS } from '../src/content/registry'
+import { allMissions, CHAPTERS, isChapterUnlocked, isMissionUnlocked } from '../src/content/registry'
 import { Mission } from '../src/content/types'
 import { CommandEvent, ShellSession } from '../src/engine/shell'
 
@@ -56,6 +56,47 @@ const GOLDEN: Record<string, string[]> = {
   'ch8.m3': ['nano count.sh', "echo 'for fruit in apple pear mango' > count.sh", "echo 'do' >> count.sh", "echo '  echo \"fruit: $fruit\"' >> count.sh", "echo 'done' >> count.sh", "echo '[ -d ~/dojo ] && echo \"the dojo still stands\"' >> count.sh", 'bash count.sh'],
   'ch8.m4': ['df -h', 'nano cleanup.sh', "echo 'sudo rm /var/log/disk_hog.log' > cleanup.sh", "echo 'echo cleaned > /home/tako/cleanup_status.txt' >> cleanup.sh", 'chmod +x cleanup.sh', './cleanup.sh'],
   'ch8.m5': ['cat .lighthouse_hint.txt', 'sudo sed -i "s/enabled=no/enabled=yes/" /etc/lighthouse.conf', 'sudo kill 777', 'nano start_lighthouse.sh', "echo 'echo LIGHTHOUSE ON' > start_lighthouse.sh", 'chmod +x start_lighthouse.sh', './start_lighthouse.sh'],
+  // ---- course 2 · ch9 Charted Waters ----
+  'ch9.m1': ['ip a', 'ip route', 'hostname'],
+  'ch9.m2': ['nslookup takoshell.io', 'cat /etc/hosts', 'echo "10.0.0.21 dock" | sudo tee -a /etc/hosts', 'ping dock'],
+  'ch9.m3': ['echo "10.0.0.31 boathouse" | sudo tee -a /etc/hosts', 'ping boathouse'],
+  'ch9.m4': ['ip a', 'ip route', 'nslookup weather.island', 'cat /etc/hosts', 'ping weather.island', 'hostname', 'uname -n'],
+  // ---- course 2 · ch10 The Remote Rope ----
+  'ch10.m1': ['ssh tako@homelab', 'ssh tako@homelab hostname', 'ssh tako@homelab uname -a', 'ssh tako@homelab ls /var/www'],
+  'ch10.m2': ['ssh-keygen -t ed25519', 'cat ~/.ssh/id_ed25519.pub', 'ssh-copy-id tako@homelab', 'ssh tako@homelab'],
+  'ch10.m3': ['echo "dock manifest: rope, bucket, anchor" > manifest.txt', 'scp manifest.txt tako@homelab:~/', 'ssh tako@homelab cat manifest.txt', 'scp tako@homelab:~/manifest.txt ./returned.txt'],
+  'ch10.m4': ['scp map.txt tako@homelab:~/', 'ssh tako@homelab cat map.txt'],
+  // ---- course 2 · ch11 Guarding the Reef ----
+  'ch11.m1': ['ss -tln', 'sudo ufw status', 'sudo ufw enable', 'sudo ufw status verbose'],
+  'ch11.m2': ['sudo ufw allow 22/tcp', 'sudo ufw allow 80/tcp', 'sudo ufw status numbered', 'sudo ufw deny 23/tcp'],
+  'ch11.m3': ['sudo grep "Failed password" /var/log/auth.log', 'sudo grep "Failed password" /var/log/auth.log | wc -l', 'sudo grep "Failed password" /var/log/auth.log | grep 203.0.113.66 | head -n 3'],
+  'ch11.m4': ['sudo ufw enable', 'sudo ufw deny from 203.0.113.66'],
+  // ---- course 2 · ch12 Tako's Homelab ----
+  'ch12.m1': ['hostnamectl', 'sudo hostnamectl set-hostname homelab', 'cat /etc/hostname'],
+  'ch12.m2': ['sudo apt update', 'sudo apt install openssh-server', 'sudo ufw allow OpenSSH', 'ss -tln'],
+  'ch12.m3': ['cat .checklist.txt', 'sudo hostnamectl set-hostname homelab', 'sudo apt install openssh-server', 'sudo ufw allow OpenSSH', 'sudo ufw enable', 'sudo grep "Failed password" /var/log/auth.log', 'sudo ufw deny from 198.51.100.7', 'ssh tako@localhost hostname'],
+  'ch12.m4': ['ip a', 'ss -tlnp', 'sudo ufw status numbered', 'ssh tako@homelab df -h', 'hostnamectl', 'sudo cat /var/log/auth.log'],
+  // ---- course 2 · ch13 Deeper Waters ----
+  'ch13.m1': ['ip -br a', 'ping 10.0.0.1', 'ping -c 1 weather.island'],
+  'ch13.m2': ['traceroute homelab', 'traceroute takoshell.io', 'ping -c 2 takoshell.io'],
+  'ch13.m3': ['cat /etc/resolv.conf', 'dig takoshell.io', 'dig www.takoshell.io', 'dig takoshell.io MX'],
+  'ch13.m4': ['echo -e "network:\\n  ethernets:\\n    eth0:\\n      addresses: [10.0.0.50/24]\\n      routes:\\n        - to: default\\n          via: 10.0.0.1" | sudo tee /etc/netplan/99-dock.yaml', 'sudo netplan apply'],
+  // ---- course 2 · ch14 The Long Rope ----
+  'ch14.m1': ['mkdir -p ~/.ssh', 'nano ~/.ssh/config', "echo 'Host lab' > ~/.ssh/config", "echo '  HostName 10.0.0.7' >> ~/.ssh/config", "echo '  User tako' >> ~/.ssh/config", 'ssh lab hostname', 'ssh lab'],
+  'ch14.m2': ['echo "dock loot: rope, bucket, two bells" > loot.txt', 'rsync loot.txt tako@homelab:~/', 'rsync loot.txt tako@homelab:~/', 'ssh tako@homelab cat loot.txt'],
+  'ch14.m3': ['ssh -L 8080:localhost:80 tako@homelab', 'curl localhost:8080'],
+  'ch14.m4': ['ssh tako@homelab', 'ssh-keygen -R homelab', 'ssh tako@homelab'],
+  // ---- course 2 · ch15 Night Watch ----
+  'ch15.m1': ['sudo apt install fail2ban', 'sudo fail2ban-client status sshd', 'systemctl status fail2ban'],
+  'ch15.m2': ['sudo ufw limit 22/tcp', 'sudo ufw status verbose', 'sudo ufw enable'],
+  'ch15.m3': ['sudo apt update', 'sudo apt upgrade', 'sudo apt upgrade'],
+  'ch15.m4': ['uptime', 'free -h', 'df -h'],
+  // ---- course 2 · ch16 First Services ----
+  'ch16.m1': ['sudo apt install nginx', 'systemctl status nginx', 'ss -tln', 'curl localhost'],
+  'ch16.m2': ['sudo apt install nginx', 'cat /var/www/html/index.html', 'echo "<h1>TAKO RULES THE REEF</h1>" | sudo tee /var/www/html/index.html', 'curl localhost'],
+  'ch16.m3': ['echo "tar -czf /home/tako/home-backup.tgz /home/tako/Documents" > backup.sh', 'chmod +x backup.sh', 'echo "0 3 * * * /home/tako/backup.sh" | crontab -', 'crontab -l'],
+  'ch16.m4': ['curl http://takoshell.io', 'curl https://takoshell.io', 'curl https://localhost'],
+  'ch16.m5': ['sudo apt install nginx', 'echo "<h1>TAKO LIGHTHOUSE PAGE</h1>" | sudo tee /var/www/html/index.html', 'sudo ufw allow 80/tcp', 'sudo ufw enable', 'curl localhost'],
 }
 
 function buildSession(m: Mission): ShellSession {
@@ -104,7 +145,7 @@ describe('FULL ARC ROBOT — every mission completes via its golden path', () =>
   it('every mission has a golden script', () => {
     const missing = missions.filter((m) => !(m.id in GOLDEN))
     expect(missing.map((m) => m.id)).toEqual([])
-    expect(missions.length).toBe(35)
+    expect(missions.length).toBe(68)
   })
 
   for (const [chapterIdx, chapter] of CHAPTERS.entries()) {
@@ -151,14 +192,79 @@ describe('FULL ARC ROBOT — every mission completes via its golden path', () =>
   }
 
   it('chapters unlock cleanly in sequence', () => {
-    // every chapter (after the first) requires all previous missions done —
-    // assert the registry keeps them in dependency order (no forward refs)
+    // within each course every mission depends only on missions that come
+    // earlier in the flat list (courses are contiguous blocks, so "earlier
+    // in the flat list" and "earlier in my course" agree here — no forward refs)
     const seen: string[] = []
     for (const c of CHAPTERS) {
       for (const m of c.missions) {
         for (const dep of seen) expect(dep, `${m.id} depends on earlier missions only`).toBeDefined()
         seen.push(m.id)
       }
+    }
+  })
+
+  it('COURSES ARE INDEPENDENT — the first mission of both courses is open on a fresh save', () => {
+    const empty = { missions: {} }
+    expect(isMissionUnlocked(empty, 'ch1.m1')).toBe(true)
+    expect(isMissionUnlocked(empty, 'ch9.m1')).toBe(true)
+    expect(isChapterUnlocked(empty, CHAPTERS.findIndex((c) => c.id === 'ch9'))).toBe(true)
+  })
+
+  it('course 2 sequences within itself; no course-1 progress is ever required', () => {
+    const empty = { missions: {} }
+    expect(isMissionUnlocked(empty, 'ch9.m2')).toBe(false)
+    const ch9Idx = CHAPTERS.findIndex((c) => c.id === 'ch9')
+    const ch13Idx = CHAPTERS.findIndex((c) => c.id === 'ch13')
+    expect(isChapterUnlocked(empty, ch9Idx)).toBe(true) // the course's first chapter is open
+    expect(isChapterUnlocked(empty, ch13Idx)).toBe(false) // Deeper Waters waits for Charted Waters
+    const done = (id: string) => [id, { status: 'done' }] as const
+    const afterCh9 = {
+      missions: Object.fromEntries(CHAPTERS.find((c) => c.id === 'ch9')!.missions.map((m) => done(m.id))),
+    }
+    expect(isMissionUnlocked(afterCh9, 'ch13.m1')).toBe(true)
+    expect(isChapterUnlocked(afterCh9, ch13Idx + 1)).toBe(false) // ch10 needs Deeper Waters too
+    const afterCh9Ch13 = {
+      missions: {
+        ...afterCh9.missions,
+        ...Object.fromEntries(CHAPTERS.find((c) => c.id === 'ch13')!.missions.map((m) => done(m.id))),
+      },
+    }
+    expect(isMissionUnlocked(afterCh9Ch13, 'ch10.m1')).toBe(true)
+    expect(isChapterUnlocked(afterCh9Ch13, ch13Idx + 1)).toBe(true)
+    // finishing zero missions of course 1 never blocks course 2
+    expect(isMissionUnlocked(afterCh9Ch13, 'ch2.m1')).toBe(false)
+    expect(isChapterUnlocked(afterCh9Ch13, 1)).toBe(false) // course 1 gates only itself
+  })
+})
+
+describe('SLOW LEARNER — ch6.m4 must not wedge when the sleep timer expires first', () => {
+  // The golden-path robot above runs instantly, so it never sees the wall-clock
+  // race: a learner who reads the teach text for >30s finds their background
+  // job already Done when they type `jobs`. Step 2 must still advance then —
+  // otherwise the stage shows no ✓, no Continue button, no completion.
+  it('ch6.m4 · step 2 passes on a Done job and the mission still completes', async () => {
+    vi.useFakeTimers()
+    try {
+      const m = allMissions().find((x) => x.id === 'ch6.m4')!
+      const sess = buildSession(m)
+      let stepsDone = 0
+
+      const s1 = await run(sess, 'sleep 30 &')
+      stepsDone = advance(m, sess, stepsDone, { line: 'sleep 30 &', rc: s1.rc, stdout: s1.stdout, stderr: s1.stderr })
+      expect(stepsDone).toBe(1)
+      vi.advanceTimersByTime(31_000) // the learner spent 31s reading the teach text
+
+      const j = await run(sess, 'jobs')
+      expect(j.stdout).toMatch(/Done\s+sleep 30/) // the job really did expire
+      stepsDone = advance(m, sess, stepsDone, { line: 'jobs', rc: j.rc, stdout: j.stdout, stderr: j.stderr })
+      expect(stepsDone).toBe(2) // step 2 advances on the Done line
+
+      const k = await run(sess, 'kill %1')
+      stepsDone = advance(m, sess, stepsDone, { line: 'kill %1', rc: k.rc, stdout: k.stdout, stderr: k.stderr })
+      expect(stepsDone).toBe(3) // mission completes despite the expired timer
+    } finally {
+      vi.useRealTimers()
     }
   })
 })
