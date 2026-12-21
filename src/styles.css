@@ -1278,6 +1278,27 @@ pre.solution {
   margin: 6px 0;
 }
 
+.progress-note {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.progress-note h3 {
+  margin: 0 0 6px;
+  color: var(--text);
+}
+
+.progress-note p {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.progress-note b {
+  color: var(--text);
+}
+
 .settings-row {
   display: flex;
   align-items: center;

@@ -83,9 +83,14 @@ mission ids. Content authoring rules live at the top of `src/content/types.ts`.
 ## How your progress is stored
 
 Everything (XP, streak, badges, mission progress, and a snapshot of your sandbox)
-lives in your browser's localStorage under `takoshell.save.v1`. Settings ⚙️ → export
-it as text, import it on another machine. Clearing browser data clears the save
-(export first if you care).
+lives in your browser's localStorage under `takoshell.save.v1` — auto-saved after
+every command. No account: same device + same browser = just come back and press
+**Continue your journey**.
+
+Moving to a new device or browser? **⚙️ Settings → ⬇ Download save**, then
+**⬆ Load from file** over there (copy/paste works too). Three things wipe a save:
+Incognito/private mode, clearing site data, and switching browsers without
+exporting — grab the file first if you care.
 
 ## Engineering notes
 
