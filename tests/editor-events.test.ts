@@ -142,3 +142,52 @@ describe('nano Ctrl+K cuts lines (ch4.m3 Emergency Exit)', () => {
     expect(f && f.kind === 'file' && f.content).toBe(SEED.join('\n'))
   })
 })
+
+describe('read-only website (ch5.m3): nano after chown must work', () => {
+  it('the briefed path: sudo chown the file → nano opens, saves, goal passes', async () => {
+    const m = byId('ch5.m3')
+    const { sess, shell, events } = buildMission(m)
+    const goalCtx = () => ({ sess, evt: { line: '', rc: 0, stdout: '', stderr: '' } })
+    // before chown: plain nano refuses (root-owned 644 in a www-data dir)
+    const out: string[] = []
+    shell.attach((s) => out.push(s))
+    shell.feed('nano /var/www/site/index.html\r')
+    await flush()
+    expect(out.join('')).toContain('is read-only for you')
+    expect(events.length).toBe(0) // refused at open → no launch event
+
+    shell.feed('sudo chown tako /var/www/site/index.html\r')
+    await flush()
+    // THE FIX: an existing file needs FILE write only — the parent dir stays www-data's
+    shell.feed('nano /var/www/site/index.html\r')
+    await flush()
+    expect(events.some((e) => e.line === 'nano /var/www/site/index.html')).toBe(true)
+    shell.feed('OPEN the site') // any edit adds the word OPEN
+    shell.feed('\x0f') // save
+    shell.feed('\x18') // exit
+    await flush()
+    const f = sess.fs.tryGet('/var/www/site/index.html')
+    expect(f && f.kind === 'file' && f.content).toContain('OPEN')
+    expect(evalCheck(m.goal!.check, goalCtx())).toBe(true)
+  })
+
+  it('sudo nano opens the editor AS ROOT on the root-owned file (no chown needed)', async () => {
+    const m = byId('ch5.m3')
+    const { sess, shell, events } = buildMission(m)
+
+    shell.feed('sudo nano /var/www/site/index.html\r')
+    await flush()
+    expect(events.some((e) => e.line === 'sudo nano /var/www/site/index.html')).toBe(true)
+    shell.feed('OPEN')
+    shell.feed('\x0f') // save as root — root bypasses perms
+    shell.feed('\x18') // exit
+    await flush()
+    const f = sess.fs.tryGet('/var/www/site/index.html')
+    expect(f && f.kind === 'file' && f.content).toContain('OPEN')
+    // ownership untouched (sudo nano does not chown) → goal needs the chown too
+    expect(evalCheck(m.goal!.check, { sess, evt: { line: '', rc: 0, stdout: '', stderr: '' } })).toBe(false)
+    shell.feed('sudo chown tako /var/www/site/index.html\r')
+    await flush()
+    expect(evalCheck(m.goal!.check, { sess, evt: { line: '', rc: 0, stdout: '', stderr: '' } })).toBe(true)
+  })
+})

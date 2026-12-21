@@ -478,16 +478,23 @@ export class InteractiveShell {
 
     // app intercepts (pager now; nano/vim later chapters)
     const firstWord = firstLiteral(ast)
+    const argv = literalArgs(ast)
+    // `sudo nano FILE` is a real editor too — it opens as root, so root-owned
+    // files (like the ch5 website) edit fine. Other sudo targets fall through
+    // to the engine's sudo wrapper below.
+    const sudoPrefix = firstWord === 'sudo' && ['nano', 'vim', 'vi', 'top'].includes(argv[1])
+    const prog = sudoPrefix ? (argv[1] as string) : firstWord
+    const editUser = sudoPrefix ? 'root' : this.sess.user
+    const arg = sudoPrefix ? (argv[2] as string) : literalArg(ast, 1)
     // full-screen apps: nano / vim / top
-    if (firstWord === 'nano' || firstWord === 'vim' || firstWord === 'vi' || firstWord === 'top') {
-      const arg = literalArg(ast, 1)
+    if (prog === 'nano' || prog === 'vim' || prog === 'vi' || prog === 'top') {
       // report the LAUNCH like man does — mission checks (cmdRan nano FILE)
       // must tick while the editor is on screen, not only after it closes
       const reportLaunch = () => {
         if (combined.trim() !== '') this.sess.history.push(combined)
         this.opts.onCommand?.({ line: combined, rc: 0, stdout: '', stderr: '' })
       }
-      if (firstWord === 'top') {
+      if (prog === 'top') {
         reportLaunch()
         this.openApp(new TopApp(this.sess), 'top', 'top')
         this.drainQueue()
@@ -499,9 +506,11 @@ export class InteractiveShell {
           : arg.startsWith('~')
             ? userHome(this.sess.user) + arg.slice(1)
             : joinPath(this.sess.cwd, arg)
-        const node = this.sess.fs.tryGet(abs, this.sess.user)
+        const node = this.sess.fs.tryGet(abs, editUser)
         const content = node && node.kind === 'file' ? node.content : ''
-        const editable = !node || (permOf(node, this.sess.user).w && permOf(this.sess.fs.get(joinPath(abs, '..'), this.sess.user), this.sess.user).w)
+        // an EXISTING file needs write on the FILE only (matching the fs layer
+        // and real nano) — creating a NEW file is what needs the parent dir
+        const editable = !node || permOf(node, editUser).w
         if (!editable) {
           this.emit(`\r\n\x1b[31m"${arg}" is read-only for you\x1b[0m\r\n\r\n`)
           this.showPrompt()
@@ -509,14 +518,14 @@ export class InteractiveShell {
           return
         }
         const app =
-          firstWord === 'nano' ? new NanoApp(this.sess, arg, this.sess.user, content) : new VimApp(this.sess, arg, this.sess.user, content)
+          prog === 'nano' ? new NanoApp(this.sess, arg, editUser, content) : new VimApp(this.sess, arg, editUser, content)
         reportLaunch()
         this.emit('\r\n')
-        this.openApp(app, `${firstWord} ${arg}`, firstWord === 'nano' ? 'nano' : 'vim')
+        this.openApp(app, `${prog} ${arg}`, prog === 'nano' ? 'nano' : 'vim')
         this.drainQueue()
         return
       }
-      this.emit(`\r\n${firstWord}: missing filename — usage: ${firstWord} FILE\r\n\r\n`)
+      this.emit(`\r\n${prog}: missing filename — usage: ${prog} FILE\r\n\r\n`)
       this.showPrompt()
       this.drainQueue()
       return
