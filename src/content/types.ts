@@ -58,6 +58,26 @@ export interface HintLadder {
   solution: string
 }
 
+/**
+ * A scenario prop file for absoluteSeed: plain content, plus an optional
+ * DECLARED size in bytes so `ls`/`du`/`df` can report the story's numbers
+ * (a "448M runaway log") without the snapshot actually carrying 448M.
+ */
+export interface SeedFile {
+  content?: string
+  size?: number
+}
+
+/**
+ * What df -h reports while this mission is loaded. Used = baselineMb plus the
+ * island's declared file sizes — live, so cleaning the hog drops the Use%.
+ * Omitted = the default big island disk (the teaching background number).
+ */
+export interface MissionDisk {
+  totalMb: number
+  baselineMb: number
+}
+
 export interface Step {
   id: string
   /** one action, one or two lines max */
@@ -101,13 +121,15 @@ export interface MissionPractice {
   /** replaces the home-relative sandbox seed */
   seed?: Record<string, unknown>
   /** replaces the absolute-path seed (scenarios) */
-  absoluteSeed?: Record<string, string>
-  /** replaces the fake process seed */
+  absoluteSeed?: Record<string, string | SeedFile>
+  /** replacement fake process seed */
   procSeed?: { pid: number; user?: string; cmd: string; cpu?: number; mem?: number }[]
   /** replacement guided steps */
   steps?: Step[]
   /** replacement puzzle/scenario goal */
   goal?: Goal
+  /** replacement df -h sizes (defaults to the lesson's) */
+  disk?: MissionDisk
   /** golden path that completes this set (drives the robot test) */
   solution: string[]
 }
@@ -128,8 +150,12 @@ export interface Mission {
   seed?: Record<string, unknown>
   /** extra fake processes for ps/top scenarios (chapter 6) */
   procSeed?: { pid: number; user?: string; cmd: string; cpu?: number; mem?: number }[]
-  /** files OUTSIDE /home/tako (scenarios): absolute path -> file content */
-  absoluteSeed?: Record<string, string>
+  /** files OUTSIDE /home/tako (scenarios): absolute path -> content, or a
+   *  SeedFile with a declared size when the story quotes a number */
+  absoluteSeed?: Record<string, string | SeedFile>
+  /** df -h sizes for this mission (scenarios where the story names a disk
+   *  state — "the island is nearly full"); lesson value unless practiced over */
+  disk?: MissionDisk
   /** guided missions use steps; puzzle/scenario use goal */
   steps?: Step[]
   goal?: Goal

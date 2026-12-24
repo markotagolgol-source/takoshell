@@ -5,7 +5,7 @@
 // Registered into COMMANDS by commands.ts.
 // ---------------------------------------------------------------------------
 
-import { basename, joinPath, segments } from './fs'
+import { basename, FsNode, fileSize, joinPath, segments } from './fs'
 import { CmdError, ShellSession, SysProc } from './shell'
 import { CmdCtx } from './commands'
 import { out, err, S, absResolve, readTextFile, parseFlags } from './commands'
@@ -166,7 +166,7 @@ const duCmd = {
 function duSize(sess: ShellSession, abs: string, user: string): number {
   const node = sess.fs.tryGet(abs, user)
   if (!node) return 0
-  if (node.kind === 'file') return Math.max(4, Math.ceil(node.content.length / 1024))
+  if (node.kind === 'file') return Math.max(4, Math.ceil(fileSize(node) / 1024))
   return node.children.reduce((acc, c) => acc + duSize(sess, joinPath(abs, c.name), user), 4)
 }
 
@@ -174,16 +174,29 @@ const dfCmd = {
   brief: 'show disk space',
   run: (ctx: CmdCtx): number => {
     // one believable filesystem, sized by the mission if needed
+    const disk = S(ctx).disk
     const rows: [string, number, number][] = [
-      ['/dev/vda1', 8388608, dfUsed(S(ctx))],
+      ['/dev/vda1', disk?.totalMb ?? 8388608, disk ? dfMissionUsed(S(ctx)) : dfUsed(S(ctx))],
       ['tmpfs', 512, 12],
     ]
-    out(ctx, 'Filesystem      Size    Used   Avail  Use%  Mounted on\n')
-    for (const [fs, total, used] of rows) {
-      const avail = total - used
-      const pct = Math.min(100, Math.round((used / total) * 100))
-      const h = (n: number) => (n >= 1024 ? `${(n / 1024).toFixed(1)}G` : `${n}M`)
-      out(ctx, `${fs.padEnd(16)}${h(total).padStart(5)}M ${h(used).padStart(6)}M ${h(avail).padStart(6)}M  ${String(pct).padStart(3)}%  ${fs === 'tmpfs' ? '/tmp' : '/'}\n`)
+    const h = (n: number) => (n >= 1024 ? `${(n / 1024).toFixed(1)}G` : `${n}M`) // n in MB
+    const cells = rows.map(([fs, total, used]) => ({
+      fs,
+      size: h(total),
+      used: h(used),
+      avail: h(Math.max(0, total - used)),
+      pct: `${Math.min(100, Math.round((used / total) * 100))}%`,
+      mount: fs === 'tmpfs' ? '/tmp' : '/',
+    }))
+    // real df right-aligns every column to its widest value — pad to match
+    const w = (pick: (c: (typeof cells)[number]) => string) => Math.max(...cells.map((c) => pick(c).length))
+    const wSize = w((c) => c.size)
+    const wUsed = w((c) => c.used)
+    const wAvail = w((c) => c.avail)
+    const wPct = Math.max(4, w((c) => c.pct)) // 'Use%' header sets the floor
+    out(ctx, `${'Filesystem'.padEnd(16)}${'Size'.padStart(wSize)}  ${'Used'.padStart(wUsed)}  ${'Avail'.padStart(wAvail)}  ${'Use%'.padStart(wPct)}  Mounted on\n`)
+    for (const c of cells) {
+      out(ctx, `${c.fs.padEnd(16)}${c.size.padStart(wSize)}  ${c.used.padStart(wUsed)}  ${c.avail.padStart(wAvail)}  ${c.pct.padStart(wPct)}  ${c.mount}\n`)
     }
     return 0
   },
@@ -192,6 +205,20 @@ const dfCmd = {
 function dfUsed(sess: ShellSession): number {
   // baseline system usage + actual island data (so scenarios can "fill" it)
   return 6131 + Math.round(sess.fs.serialize().length / 1024)
+}
+
+/** Declared-size view for mission disks: baseline + the story's file sizes.
+ *  Live, so deleting the hog lets the disk breathe on the very next df. */
+function dfMissionUsed(sess: ShellSession): number {
+  let declaredBytes = 0
+  const walk = (dir: FsNode) => {
+    for (const c of dir.children) {
+      if (c.size) declaredBytes += c.size
+      else if (c.kind === 'dir') walk(c)
+    }
+  }
+  walk(sess.fs.root)
+  return sess.disk!.baselineMb + Math.ceil(declaredBytes / (1024 * 1024))
 }
 
 // ---- ps / kill ------------------------------------------------------------------

@@ -1284,7 +1284,8 @@ export const PRACTICE: Record<string, MissionPractice> = {
       'YOUR GOAL: /var/log/tide_overflow.log must be GONE, and ~/cleanup_done.txt must contain "tide-safe".',
       'df -h if you want to see the water level. Then: script it, chmod +x, run it.',
     ],
-    absoluteSeed: { '/var/log/tide_overflow.log': 'the tide writes fast at night\n' },
+    // same fire, same numbers (inherits the lesson's 1G disk): the tide log is the hog
+    absoluteSeed: { '/var/log/tide_overflow.log': { content: 'the tide writes fast at night\n', size: 448 * 1024 * 1024 } },
     goal: {
       text: 'tide_overflow.log deleted and ~/cleanup_done.txt contains tide-safe.',
       check: all(

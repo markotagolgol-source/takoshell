@@ -3,6 +3,7 @@ import { getMission, nextMissionId } from '../content/registry'
 import { HintLadder, Mission, Step } from '../content/types'
 import { useGame } from '../game/GameContext'
 import { baseFs } from '../engine/basefs'
+import { applyMissionSeeds } from '../engine/missionSeed'
 import { InteractiveShell, ModeInfo } from '../engine/interactive'
 import { CommandEvent, ShellSession } from '../engine/shell'
 import { missionSave, snapshotMatchesMode } from '../game/save'
@@ -79,6 +80,7 @@ export function MissionScreen({
         seed: p.seed ?? mission.seed,
         absoluteSeed: p.absoluteSeed ?? mission.absoluteSeed,
         procSeed: p.procSeed ?? mission.procSeed,
+        disk: p.disk ?? mission.disk,
         steps: p.steps ?? mission.steps,
         goal: p.goal ?? mission.goal,
       }
@@ -125,34 +127,8 @@ export function MissionScreen({
     } catch {
       sess = new ShellSession(baseFs())
     }
-    if (eff.seed) {
-      const home = sess.fs.tryGet('/home/tako')
-      // restored (older) snapshots re-apply the seed in repair mode: existing
-      // files stay, but dirs blocked by 0-byte files get rebuilt
-      if (home) {
-        sess.fs.applySpec(home, eff.seed as Record<string, never>, 'tako', {
-          replaceFilesWithDirs: restored,
-        })
-      }
-    }
-    if (eff.procSeed && !restored) {
-      for (const proc of eff.procSeed) {
-        sess.systemProcs.push({
-          pid: proc.pid,
-          user: proc.user ?? 'tako',
-          cmd: proc.cmd,
-          cpu: proc.cpu ?? 1,
-          mem: proc.mem ?? 10,
-          state: 'running',
-        })
-      }
-    }
-    if (eff.absoluteSeed) {
-      for (const [abs, content] of Object.entries(eff.absoluteSeed)) {
-        if (restored && sess.fs.tryGet(abs)) continue // already in the snapshot
-        const owner = abs.startsWith('/etc') || abs.startsWith('/var') || abs.startsWith('/root') ? 'root' : 'tako'
-        sess.fs.createFileDeep(abs, content, owner)
-      }
+    if (eff.seed || eff.absoluteSeed || eff.procSeed || eff.disk) {
+      applyMissionSeeds(sess, eff, { restored })
     }
     sessRef.current = sess
 
