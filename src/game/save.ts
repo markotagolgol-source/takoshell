@@ -19,6 +19,9 @@ export interface MissionSave {
   vmVariant?: 'lesson' | 'practice'
   /** legacy boolean tag for the same thing (superseded by vmVariant) */
   vmPractice?: boolean
+  /** how many practice runs this mission has started — the practice button
+   *  uses it to serve the NEXT exercise set, so no two runs in a row repeat */
+  practiceRuns?: number
   completedAt?: number
 }
 

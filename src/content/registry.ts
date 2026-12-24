@@ -5,7 +5,7 @@
 // display grouping on the map ("categories"). Same chapters, two views.
 // ---------------------------------------------------------------------------
 
-import { Chapter, Course, Mission } from './types'
+import { Chapter, Course, Mission, MissionPractice } from './types'
 import { PRACTICE } from './practice'
 import { CHAPTER_1 } from './ch01'
 import { CHAPTER_2 } from './ch02'
@@ -81,10 +81,15 @@ export function chaptersOf(courseId: string): Chapter[] {
 
 export function allMissions(): Mission[] {
   // practice sets live in their own annex file, attached here so the rest of
-  // the app sees them as ordinary mission fields
-  return CHAPTERS.flatMap((c) => c.missions).map((m) =>
-    PRACTICE[m.id] ? { ...m, practice: PRACTICE[m.id] } : m,
-  )
+  // the app sees them as ordinary mission fields. A set may be a single
+  // exercise round OR a rotation: an array of distinct rounds served one at a
+  // time by the practice button (variant 0 is the mission's `practice`).
+  return CHAPTERS.flatMap((c) => c.missions).map((m) => {
+    const set: MissionPractice | MissionPractice[] | undefined = PRACTICE[m.id]
+    if (!set) return m
+    const variants = Array.isArray(set) ? set : [set]
+    return { ...m, practice: variants[0], practiceVariants: variants.length > 1 ? variants : undefined }
+  })
 }
 
 export function getMission(id: string): Mission | undefined {

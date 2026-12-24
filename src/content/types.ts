@@ -161,6 +161,10 @@ export interface Mission {
   goal?: Goal
   /** alternate exercise set for "🔁 Need more practice" runs */
   practice?: MissionPractice
+  /** full rotation of practice sets (practice is variant 0). "🔁 Need more
+   *  practice" serves the NEXT one each time — every replay means NEW
+   *  problems, never a rerun of the set the learner just finished. */
+  practiceVariants?: MissionPractice[]
   xp: number
   /** extra badge granted on completion (rare — capstones and milestones) */
   badge?: string
