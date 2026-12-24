@@ -39,8 +39,11 @@ export function MissionScreen({
   )
   const [showComplete, setShowComplete] = useState(false)
   const [stepPulse, setStepPulse] = useState(0)
-  // "🔁 Need more practice" runs: load the mission's alternate exercise set
+  // "🔁 Need more practice" runs: load one of the mission's alternate exercise
+  // sets. Missions with a rotation serve a DIFFERENT set on every entry — the
+  // save counts runs, so the repeat is never the round the learner just did.
   const [practiceOn, setPracticeOn] = useState(false)
+  const [practiceIdx, setPracticeIdx] = useState(0)
   const celebrateTimer = useRef<number | null>(null)
   const awaitingCelebration = useRef(false)
   const celebrationScheduled = useRef(false)
@@ -69,9 +72,10 @@ export function MissionScreen({
   const sessRef = useRef<ShellSession | null>(null)
   const handleCommandRef = useRef<(evt: CommandEvent) => void>(() => {})
 
-  // the mission as seen during THIS run: a practice run swaps in the alternate
-  // exercise set (seed, steps, goal, briefing) while keeping the mission's id/xp
-  const p = mission.practice
+  // the mission as seen during THIS run: a practice run swaps in one of the
+  // alternate exercise sets (seed, steps, goal, briefing) while keeping the
+  // mission's id/xp
+  const p = practiceOn ? (mission.practiceVariants?.[practiceIdx] ?? mission.practice) : mission.practice
   const eff: Mission = practiceOn && p
     ? {
         ...mission,
@@ -189,9 +193,17 @@ export function MissionScreen({
   }
 
   // enter (or leave) the practice exercise set: reset the sandbox and progress
-  // so the alternate steps/goal can be played from zero
+  // so the alternate steps/goal can be played from zero. Entering also draws
+  // the NEXT set from the rotation — the run counter is read BEFORE it is
+  // incremented, so run 0 serves variant 0, run 1 variant 1, and so on,
+  // wrapping around; a rotation of ≥2 never repeats the previous round.
   const togglePractice = () => {
     game.resetMission(missionId, { freshSteps: true })
+    if (!practiceOn && mission.practiceVariants && mission.practiceVariants.length > 1) {
+      const runs = game.save.missions[missionId]?.practiceRuns ?? 0
+      setPracticeIdx(runs % mission.practiceVariants.length)
+      game.notePracticeRun(missionId)
+    }
     if (celebrateTimer.current) clearTimeout(celebrateTimer.current)
     awaitingCelebration.current = false
     celebrationScheduled.current = false

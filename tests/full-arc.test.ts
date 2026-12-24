@@ -284,10 +284,26 @@ describe('PRACTICE SETS — "Need more practice" serves fresh, completable exerc
     }
   })
 
+  it('practice ROTATIONS: every variant is a genuinely different round (no renames, no clones)', () => {
+    for (const m of missions) {
+      const vs = m.practiceVariants
+      if (!vs) continue
+      expect(vs.length, `${m.id} rotation needs at least two distinct sets`).toBeGreaterThan(1)
+      // two rounds with the same sandbox + same goal ARE the same task — a
+      // label swap is exactly the "same fight with a new name" antipattern
+      const seen = new Set<string>()
+      for (const v of vs) {
+        const sig = JSON.stringify([v.seed, v.absoluteSeed, v.procSeed, v.goal?.check, v.steps])
+        expect(seen.has(sig), `${m.id} practice variant "${v.label}" duplicates another variant`).toBe(false)
+        seen.add(sig)
+      }
+    }
+  })
+
   for (const m of missions) {
-    const p = m.practice
-    if (!p) continue
-    it(`${m.id} · practice set completes via its golden path`, async () => {
+    const rounds = m.practiceVariants ?? (m.practice ? [m.practice] : [])
+    rounds.forEach((p, ri) => {
+    it(`${m.id} · practice round ${ri + 1}${rounds.length > 1 ? ` (${p.label ?? ''})` : ''} completes via its golden path`, async () => {
       const eff: Mission = {
         ...m,
         seed: p.seed ?? m.seed,
@@ -326,6 +342,7 @@ describe('PRACTICE SETS — "Need more practice" serves fresh, completable exerc
         stepsDone = next
       }
       expect(stepsDone, `${m.id} practice completed${trace.length ? ' — blocked:\\n' + trace.join('\\n') : ''}`).toBe(total)
+    })
     })
   }
 })

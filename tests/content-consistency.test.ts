@@ -51,7 +51,9 @@ describe('authored numbers match the seed data', () => {
 
   it('every practice set: goal/briefing unique-count equals its own log.txt seed', () => {
     for (const m of allMissions()) {
-      if (m.practice) assertNumbersAgree({ ...m, ...m.practice } as Mission, `${m.id} (practice)`)
+      for (const p of m.practiceVariants ?? (m.practice ? [m.practice] : [])) {
+        assertNumbersAgree({ ...m, ...p } as Mission, `${m.id} (practice)`)
+      }
     }
   })
 })

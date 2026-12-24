@@ -52,6 +52,12 @@ interface GameContextValue {
   /** freshSteps forces progress to 0 even for done missions (practice runs) */
   resetMission: (missionId: string, opts?: { freshSteps?: boolean }) => void
   /**
+   * Count one more started practice run for a mission — the practice button
+   * reads the PREVIOUS count to pick which exercise set to serve, so each
+   * click lands on a different set than the one before it.
+   */
+  notePracticeRun: (missionId: string) => void
+  /**
    * Repair a stuck run: the UI shows every step ✓ but the save says
    * in-progress (a corrupted/lost completion commit). Marks the mission done
    * without re-granting XP — no rewards twice, no stuck learners.
@@ -257,6 +263,22 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     [commit],
   )
 
+  const notePracticeRun = useCallback(
+    (missionId: string) => {
+      const cur = saveRef.current
+      const ms = missionSave(cur, missionId)
+      const next = {
+        ...cur,
+        missions: {
+          ...cur.missions,
+          [missionId]: { ...ms, practiceRuns: (ms.practiceRuns ?? 0) + 1 } as MissionSave,
+        },
+      }
+      commit(next)
+    },
+    [commit],
+  )
+
   // Repair a stuck run (UI shows all steps done but the save says
   // in-progress). Marks done WITHOUT rewards — XP never grants twice anyway,
   // and a missing completion commit means it was already granted or lost in
@@ -312,6 +334,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       revealHint,
       recordCommand,
       resetMission,
+      notePracticeRun,
       healMissionDone,
       wipeAll,
       exportSave,
@@ -327,6 +350,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       revealHint,
       recordCommand,
       resetMission,
+      notePracticeRun,
       healMissionDone,
       wipeAll,
       exportSave,

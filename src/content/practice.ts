@@ -2,7 +2,10 @@
 // practice.ts — "🔁 Need more practice" exercise sets, one per exercise
 // mission. Each set swaps the sandbox data AND the steps/goal so a practice
 // round means NEW exercises over the same skills — never the identical ones.
-// The playground (ch1.m5) is intentionally absent: free play needs no practice.
+// A mission's value may be a single set OR an ARRAY of distinct rounds: the
+// practice button walks the array (never repeating the previous round), so
+// replaying practice keeps serving fresh problems. The playground (ch1.m5)
+// is intentionally absent: free play needs no practice.
 //
 // `solution` is the golden path the robot test drives to prove every practice
 // set is completable; it doubles as the author's intended answer.
@@ -18,7 +21,8 @@ Mar 02 02:03:17 takoshell sshd[7012]: Failed password for invalid user admin fro
 Mar 02 02:44:03 takoshell sshd[7012]: Accepted password for tako from 10.0.0.15 port 55020 ssh2
 `
 
-export const PRACTICE: Record<string, MissionPractice> = {
+/** one set, or a rotation of distinct sets (see the header note above) */
+export const PRACTICE: Record<string, MissionPractice | MissionPractice[]> = {
   // ---- ch1 First Contact --------------------------------------------------
 
   'ch1.m1': {
@@ -1307,47 +1311,143 @@ export const PRACTICE: Record<string, MissionPractice> = {
     ],
   },
 
-  'ch8.m5': {
-    label: 'boss rematch: the beacon relay',
-    story: [
-      'Same night, different tower. The RELAY beacon is dark, and three things are wrong at once:',
-      '1. /etc/beacon.conf says lit=no (it must say lit=yes).',
-      '2. A stuck process (PID 555, "beacon-stuck") is jamming the relay.',
-      '3. signal_beacon.sh has not been written or run.',
-    ],
-    briefing: [
-      'YOUR GOAL: beacon.conf says lit=yes · process 555 killed · ~/signal_beacon.sh run successfully (it prints BEACON LIT).',
-      'You beat the lighthouse — this is the same fight with a new name. Hint file: cat .beacon_hint.txt',
-    ],
-    seed: {
-      '.beacon_hint.txt': 'sudo sed -i "s/lit=no/lit=yes/" /etc/beacon.conf\nkill 555\nthen run your signal script\n',
-    },
-    absoluteSeed: { '/etc/beacon.conf': 'lit=no\n' },
-    procSeed: [{ pid: 555, user: 'root', cmd: 'beacon-stuck (zombie)', cpu: 38.5, mem: 28 }],
-    goal: {
-      text: 'Config says lit=yes · process 555 killed · signal_beacon.sh ran and printed BEACON LIT.',
-      check: all(
-        { kind: 'fileContains', path: '/etc/beacon.conf', pattern: 'lit=yes' },
-        { kind: 'procKilled', pid: 555 },
-        { kind: 'cmdRan', pattern: '^(\\./|bash\\s+|sh\\s+)signal_beacon\\.sh\\s*$' },
-        { kind: 'outputMatches', pattern: 'BEACON LIT' },
-      ),
-      hints: {
-        idea: 'Three problems, three fixes — the hint file spells them out: cat .beacon_hint.txt',
-        tool: 'sudo sed -i for the config · kill 555 · then write & run the signal script',
-        example: 'sudo sed -i "s/lit=no/lit=yes/" /etc/beacon.conf   then:   kill 555',
-        solution:
-          '1) sudo sed -i "s/lit=no/lit=yes/" /etc/beacon.conf   2) sudo kill 555   3) nano signal_beacon.sh with:  echo BEACON LIT   4) chmod +x signal_beacon.sh   5) ./signal_beacon.sh',
+  // The boss rotates through THREE genuinely different final exams — same
+  // arsenal (sudo, sed, kill, ps, nano, chmod, ./), three different nights.
+  // Variant order matters: `practice` (the lesson-view sample) is variant 0.
+  'ch8.m5': [
+    {
+      label: 'boss rematch: the beacon relay',
+      story: [
+        'Same night, different tower. The RELAY beacon is dark, and three things are wrong at once:',
+        '1. /etc/beacon.conf says lit=no (it must say lit=yes).',
+        '2. A stuck process (PID 555, "beacon-stuck") is jamming the relay.',
+        '3. signal_beacon.sh has not been written or run.',
+      ],
+      briefing: [
+        'YOUR GOAL: beacon.conf says lit=yes · process 555 killed · ./signal_beacon.sh run successfully (it prints BEACON LIT).',
+        'You beat the lighthouse — now keep the whole island safe, one tower at a time. Hint file: cat .beacon_hint.txt',
+      ],
+      seed: {
+        '.beacon_hint.txt': 'sudo sed -i "s/lit=no/lit=yes/" /etc/beacon.conf\nkill 555\nthen run your signal script\n',
       },
+      absoluteSeed: { '/etc/beacon.conf': 'lit=no\n' },
+      procSeed: [{ pid: 555, user: 'root', cmd: 'beacon-stuck (zombie)', cpu: 38.5, mem: 28 }],
+      goal: {
+        text: 'Config says lit=yes · process 555 killed · signal_beacon.sh ran and printed BEACON LIT.',
+        check: all(
+          { kind: 'fileContains', path: '/etc/beacon.conf', pattern: 'lit=yes' },
+          { kind: 'procKilled', pid: 555 },
+          { kind: 'cmdRan', pattern: '^(\\./|bash\\s+|sh\\s+)signal_beacon\\.sh\\s*$' },
+          { kind: 'outputMatches', pattern: 'BEACON LIT' },
+        ),
+        hints: {
+          idea: 'Three problems, three fixes — the hint file spells them out: cat .beacon_hint.txt',
+          tool: 'sudo sed -i for the config · kill 555 · then write & run the signal script',
+          example: 'sudo sed -i "s/lit=no/lit=yes/" /etc/beacon.conf   then:   kill 555',
+          solution:
+            '1) sudo sed -i "s/lit=no/lit=yes/" /etc/beacon.conf   2) sudo kill 555   3) nano signal_beacon.sh with:  echo BEACON LIT   4) chmod +x signal_beacon.sh   5) ./signal_beacon.sh',
+        },
+      },
+      solution: [
+        'sudo sed -i "s/lit=no/lit=yes/" /etc/beacon.conf',
+        'sudo kill 555',
+        "echo 'echo BEACON LIT' > signal_beacon.sh",
+        'chmod +x signal_beacon.sh',
+        './signal_beacon.sh',
+      ],
     },
-    solution: [
-      'sudo sed -i "s/lit=no/lit=yes/" /etc/beacon.conf',
-      'sudo kill 555',
-      "echo 'echo BEACON LIT' > signal_beacon.sh",
-      'chmod +x signal_beacon.sh',
-      './signal_beacon.sh',
-    ],
-  },
+    {
+      label: 'boss rematch: the generator room',
+      story: [
+        'Dawn after the storm. The school bell rings at eight — but the backup generator is dead, and three things are wrong at once:',
+        '1. /etc/generator.conf is double-broken: power=auto must say power=full, and hours=sunset must say hours=always.',
+        '2. A runaway process is hogging the starter motor — ps aux shows it as the hungriest line (91% CPU). Its PID is NOT written here: find it yourself.',
+        '3. The ignition script was never written, and this one must also leave a trace: a "started" line in ~/generator.log.',
+      ],
+      briefing: [
+        'YOUR GOAL: generator.conf says power=full AND hours=always · the runaway (91% CPU) is dead · ./start_generator.sh prints GENERATOR ON and logs "started".',
+        'New twists on old friends: TWO sed fixes, a PID you hunt down yourself, and a script that writes a log line. Hint file: cat .generator_hint.txt',
+      ],
+      seed: {
+        '.generator_hint.txt':
+          'sudo sed -i "s/power=auto/power=full/" /etc/generator.conf\nsudo sed -i "s/hours=sunset/hours=always/" /etc/generator.conf\nps aux — the runaway wears the biggest %CPU; kill that PID\nscript: echo GENERATOR ON, then: echo started >> /home/tako/generator.log\n',
+      },
+      absoluteSeed: { '/etc/generator.conf': 'power=auto\nhours=sunset\nfuel=full\n' },
+      procSeed: [{ pid: 909, user: 'root', cmd: 'sparkloop (runaway)', cpu: 91.2, mem: 25 }],
+      goal: {
+        text: 'Config says power=full and hours=always · runaway killed · ./start_generator.sh ran, printed GENERATOR ON, logged "started".',
+        check: all(
+          { kind: 'fileContains', path: '/etc/generator.conf', pattern: 'power=full' },
+          { kind: 'fileContains', path: '/etc/generator.conf', pattern: 'hours=always' },
+          { kind: 'procKilled', pid: 909 },
+          { kind: 'cmdRan', pattern: '^(\\./|bash\\s+|sh\\s+)start_generator\\.sh\\s*$' },
+          { kind: 'outputMatches', pattern: 'GENERATOR ON' },
+          { kind: 'fileContains', path: '/home/tako/generator.log', pattern: 'started' },
+        ),
+        hints: {
+          idea: 'Three problems, three fixes — the hint file walks them: cat .generator_hint.txt',
+          tool: 'sudo sed -i twice for the config · ps aux to find the runaway, kill its PID · then write & run the ignition script',
+          example: 'sudo sed -i "s/power=auto/power=full/" /etc/generator.conf   ·   ps aux → the 91% CPU line is your target',
+          solution:
+            '1) sudo sed -i "s/power=auto/power=full/" /etc/generator.conf   2) sudo sed -i "s/hours=sunset/hours=always/" /etc/generator.conf   3) ps aux — the 91% CPU runaway is PID 909 — sudo kill 909   4) nano start_generator.sh with:  echo GENERATOR ON  and:  echo started >> /home/tako/generator.log   5) chmod +x start_generator.sh   6) ./start_generator.sh',
+        },
+      },
+      solution: [
+        "sudo sed -i 's/power=auto/power=full/' /etc/generator.conf",
+        "sudo sed -i 's/hours=sunset/hours=always/' /etc/generator.conf",
+        'ps aux',
+        'sudo kill 909',
+        "echo 'echo GENERATOR ON' > start_generator.sh",
+        "echo 'echo started >> /home/tako/generator.log' >> start_generator.sh",
+        'chmod +x start_generator.sh',
+        './start_generator.sh',
+      ],
+    },
+    {
+      label: 'boss rematch: the radio tower',
+      story: [
+        'A storm is inbound and the radio tower is mute. The harbor master counts THREE faults:',
+        '1. /etc/radio.conf has two switches down: tx=off must say tx=on, and squelch=high must say squelch=low.',
+        '2. Static howls from a stuck process (PID 666, "radio-static") that will not quit on its own.',
+        '3. The broadcast script does not exist — and this one speaks WITH you: it takes your message as an argument.',
+      ],
+      briefing: [
+        'YOUR GOAL: radio.conf says tx=on AND squelch=low · process 666 killed · ./broadcast.sh storm prints broadcasting: storm.',
+        'Same arsenal, new combinations: two sed flips, one kill, and a script that uses $1. Hint file: cat .radio_hint.txt',
+      ],
+      seed: {
+        '.radio_hint.txt':
+          'sudo sed -i "s/tx=off/tx=on/" /etc/radio.conf\nsudo sed -i "s/squelch=high/squelch=low/" /etc/radio.conf\nkill 666\nscript line: echo "broadcasting: $1" — your argument lands in $1\n',
+      },
+      absoluteSeed: { '/etc/radio.conf': 'tx=off\nsquelch=high\nband=fm\n' },
+      procSeed: [{ pid: 666, user: 'root', cmd: 'radio-static (zombie)', cpu: 12.0, mem: 9 }],
+      goal: {
+        text: 'Config says tx=on and squelch=low · process 666 killed · ./broadcast.sh ran with an argument and echoed it back.',
+        check: all(
+          { kind: 'fileContains', path: '/etc/radio.conf', pattern: 'tx=on' },
+          { kind: 'fileContains', path: '/etc/radio.conf', pattern: 'squelch=low' },
+          { kind: 'procKilled', pid: 666 },
+          { kind: 'cmdRan', pattern: '^(\\./|bash\\s+|sh\\s+)broadcast\\.sh\\s+\\S+\\s*$' },
+          { kind: 'outputMatches', pattern: 'broadcasting: ' },
+        ),
+        hints: {
+          idea: 'Three problems, three fixes — the hint file spells them out: cat .radio_hint.txt',
+          tool: 'sudo sed -i twice · kill 666 · then a script whose one line is: echo "broadcasting: $1"',
+          example: 'sudo sed -i "s/tx=off/tx=on/" /etc/radio.conf   then:   kill 666',
+          solution:
+            '1) sudo sed -i "s/tx=off/tx=on/" /etc/radio.conf   2) sudo sed -i "s/squelch=high/squelch=low/" /etc/radio.conf   3) sudo kill 666   4) nano broadcast.sh with:  echo "broadcasting: $1"   5) chmod +x broadcast.sh   6) ./broadcast.sh storm',
+        },
+      },
+      solution: [
+        "sudo sed -i 's/tx=off/tx=on/' /etc/radio.conf",
+        "sudo sed -i 's/squelch=high/squelch=low/' /etc/radio.conf",
+        'sudo kill 666',
+        "echo 'echo \"broadcasting: $1\"' > broadcast.sh",
+        'chmod +x broadcast.sh',
+        './broadcast.sh storm',
+      ],
+    },
+  ],
 
   // ---- course 2 · ch9 Charted Waters ---------------------------------------
 
