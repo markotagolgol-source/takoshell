@@ -192,7 +192,10 @@ const CHAPTER_8: Chapter = {
         'YOUR GOAL: the hog file must be GONE, and ~/cleanup_status.txt must contain "cleaned".',
         'Check df -h first if you want to see the fire. Then: write the script, chmod +x, run it.',
       ],
-      absoluteSeed: { '/var/log/disk_hog.log': 'panic panic panic\n' },
+      // the story quotes numbers — so the sim must show them: a 1G island disk
+      // at 94% (512M system + the 448M hog), and the hog really is hundreds of M
+      disk: { totalMb: 1024, baselineMb: 512 },
+      absoluteSeed: { '/var/log/disk_hog.log': { content: 'panic panic panic\n', size: 448 * 1024 * 1024 } },
 
       goal: {
         text: '/var/log/disk_hog.log deleted and ~/cleanup_status.txt contains cleaned.',

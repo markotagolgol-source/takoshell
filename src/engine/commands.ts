@@ -9,6 +9,7 @@ import {
   userHome,
   FsNode,
   basename,
+  fileSize,
   joinPath,
   modeString,
   permOf,
@@ -214,12 +215,12 @@ function dotAndDotDot(node: FsNode): FsNode[] {
 
 function printLong(ctx: CmdCtx, list: FsNode[], human: boolean, headerPath?: boolean) {
   void headerPath
-  const widthSize = Math.max(1, ...list.map((c) => (human ? humanSize(c.content.length) : String(c.content.length)).length))
+  const widthSize = Math.max(1, ...list.map((c) => (human ? humanSize(fileSize(c)) : String(fileSize(c))).length))
   const widthUser = Math.max(3, ...list.map((c) => c.uid.length))
   const widthGroup = Math.max(4, ...list.map((c) => c.gid.length))
   const tty = ctx.io.tty
   for (const c of list) {
-    const size = human ? humanSize(c.content.length) : String(c.content.length)
+    const size = human ? humanSize(fileSize(c)) : String(fileSize(c))
     const line =
       `${modeString(c)}  1 ${c.uid.padEnd(widthUser)} ${c.gid.padEnd(widthGroup)} ` +
       `${size.padStart(widthSize)} ${fmtMtime(c.mtime)} `

@@ -11,6 +11,8 @@ import { Fs, FsError, modeString, permOf } from '../src/engine/fs'
 import { ParseIncompleteError, ParseSyntaxError, parse } from '../src/engine/parse'
 import { ShellSession } from '../src/engine/shell'
 import { expandGlob } from '../src/engine/glob'
+import { applyMissionSeeds } from '../src/engine/missionSeed'
+import { InteractiveShell } from '../src/engine/interactive'
 
 function makeSess(seed?: Record<string, unknown>): ShellSession {
   const sess = new ShellSession(baseFs())
@@ -680,5 +682,66 @@ describe('networking & security commands', () => {
     expect(await run(sess, 'man ufw')).toMatch(/SYNOPSIS/)
     expect(await run(sess, 'man ssh-keygen')).toMatch(/never share/)
     expect(await run(sess, 'man tee')).toMatch(/sudo/)
+  })
+})
+
+describe("df -h tells the story's truth (regression: the Disk Saver)", () => {
+  // seed exactly the way the mission screen and the robot do
+  function missionSess(id: string): ShellSession {
+    const sess = new ShellSession(baseFs())
+    applyMissionSeeds(sess, getMission(id)!)
+    return sess
+  }
+
+  it('default island disk: single units — no doubled GM/MM garble, columns aligned', async () => {
+    const out = await run(makeSess(), 'df -h')
+    expect(out).not.toMatch(/GM|MM/) // h() already carries the unit; the table must not add another
+    expect(out).toMatch(/^\/dev\/vda1\s+8192\.0G\s+6\.0G\s+\S+\s+0%  \/$/m)
+    expect(out).toMatch(/^tmpfs\s+512M\s+12M\s+500M\s+2%  \/tmp$/m)
+  })
+
+  it('the Disk Saver: df shows the island nearly full BEFORE the cleanup', async () => {
+    const out = await run(missionSess('ch8.m4'), 'df -h')
+    expect(out).toMatch(/^\/dev\/vda1\s+1\.0G\s+960M\s+64M\s+94%  \/$/m)
+  })
+
+  it('the hog is really hundreds of megabytes (ls -lh, du -h agree with the story)', async () => {
+    const sess = missionSess('ch8.m4')
+    expect(await run(sess, 'ls -lh /var/log/disk_hog.log')).toMatch(/448M/)
+    expect(await run(sess, 'du -h /var/log/disk_hog.log')).toMatch(/448\.0M/)
+  })
+
+  it('after the cleanup the fire is out: Use% drops on the next df', async () => {
+    const sess = missionSess('ch8.m4')
+    await run(sess, 'sudo rm /var/log/disk_hog.log')
+    const out = await run(sess, 'df -h')
+    expect(out).toMatch(/^\/dev\/vda1\s+1\.0G\s+512M\s+512M\s+50%  \/$/m)
+  })
+
+  it('Watching the Vitals: df matches its "You should see" 22%', async () => {
+    const out = await run(missionSess('ch15.m4'), 'df -h')
+    expect(out).toMatch(/^\/dev\/vda1\s+20\.0G\s+4\.4G\s+15\.6G\s+22%  \/$/m)
+  })
+})
+
+describe('the boot banner box draws straight (regression: corners drifted)', () => {
+  function bootOutput(): string {
+    const out: string[] = []
+    new InteractiveShell(new ShellSession(baseFs())).attach((s) => out.push(s))
+    return out.join('')
+  }
+
+  it('all three border lines are the same visible width — corners meet their │', () => {
+    const strip = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, '')
+    const box = strip(bootOutput())
+      .split('\r\n')
+      .filter((l) => /[┌└│]/.test(l))
+    expect(box).toHaveLength(3)
+    // the title line once carried 3-space padding against 45-dash borders and
+    // its │ floated two columns past the ┐/┘
+    expect(new Set(box.map((l) => l.length)).size).toBe(1)
+    expect(box[0].endsWith('┐')).toBe(true)
+    expect(box[1].endsWith('│')).toBe(true)
+    expect(box[2].endsWith('┘')).toBe(true)
   })
 })

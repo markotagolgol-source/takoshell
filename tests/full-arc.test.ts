@@ -10,6 +10,7 @@ import { evalCheck } from '../src/game/checker'
 import { allMissions, CHAPTERS, isChapterUnlocked, isMissionUnlocked } from '../src/content/registry'
 import { Mission } from '../src/content/types'
 import { CommandEvent, ShellSession } from '../src/engine/shell'
+import { applyMissionSeeds } from '../src/engine/missionSeed'
 
 /** Golden solution paths: the commands a competent learner types per mission. */
 const GOLDEN: Record<string, string[]> = {
@@ -101,21 +102,7 @@ const GOLDEN: Record<string, string[]> = {
 
 function buildSession(m: Mission): ShellSession {
   const sess = new ShellSession(baseFs())
-  if (m.seed) {
-    const home = sess.fs.tryGet('/home/tako')
-    if (home) sess.fs.applySpec(home, m.seed as never, 'tako')
-  }
-  if (m.absoluteSeed) {
-    for (const [abs, content] of Object.entries(m.absoluteSeed)) {
-      const owner = abs.startsWith('/etc') || abs.startsWith('/var') || abs.startsWith('/root') ? 'root' : 'tako'
-      sess.fs.createFileDeep(abs, content, owner)
-    }
-  }
-  if (m.procSeed) {
-    for (const p of m.procSeed) {
-      sess.systemProcs.push({ pid: p.pid, user: p.user ?? 'tako', cmd: p.cmd, cpu: p.cpu ?? 1, mem: p.mem ?? 10, state: 'running' })
-    }
-  }
+  applyMissionSeeds(sess, m) // the same seeding rules the mission screen uses
   return sess
 }
 

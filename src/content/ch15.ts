@@ -176,6 +176,8 @@ const CHAPTER_15: Chapter = {
       title: 'Watching the Vitals',
       emoji: '💓',
       xp: 70,
+      // the step's "You should see" quotes 22% — make df -h show exactly that
+      disk: { totalMb: 20480, baselineMb: 4506 },
       briefing: [
         'A sick server almost always complains in one of three places: LOAD (too much work), MEMORY (not enough room), or DISK (full). Three commands read all three vital signs — the first things any operator runs on a wheezing box.',
       ],

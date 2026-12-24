@@ -18,6 +18,9 @@ export interface FsNode {
   mtime: number // epoch ms
   content: string // file content ('' for dirs)
   children: FsNode[] // dir children
+  /** declared size in bytes (scenario props: a "448M log" of 4 real bytes);
+   *  absent = the content length is the truth */
+  size?: number
 }
 
 export interface FileSpec {
@@ -27,12 +30,13 @@ export interface FileSpec {
   gid?: string
   kind?: NodeKind
   mtime?: number
+  size?: number
 }
 
 /** A tree description: string = file content, object = dir or FileSpec. */
 export type FsSpec = { [name: string]: FsSpec | string | FileSpec }
 
-const SPEC_KEYS = new Set(['content', 'mode', 'uid', 'gid', 'kind', 'mtime'])
+const SPEC_KEYS = new Set(['content', 'mode', 'uid', 'gid', 'kind', 'mtime', 'size'])
 
 function isFileSpec(v: unknown): v is FileSpec {
   const keys = typeof v === 'object' && v !== null ? Object.keys(v as object) : []
@@ -90,6 +94,13 @@ export function parentPath(path: string): string {
 export function joinPath(a: string, b: string): string {
   if (b.startsWith('/')) return normalize(b)
   return normalize(a + '/' + b)
+}
+
+/** What ls/du/df report for a node: the declared size if the content authored
+ *  one, else the real content length. Dirs report 0 (du adds its own block). */
+export function fileSize(n: FsNode): number {
+  if (n.kind !== 'file') return 0
+  return n.size ?? n.content.length
 }
 
 /** Lexical normalization: collapses //, ., .. (clamped at /). */
@@ -184,6 +195,7 @@ export class Fs {
             ? dirNode(name, f.mode ?? 0o755, f.uid ?? owner, f.gid ?? owner)
             : fileNode(name, f.content ?? '', f.mode ?? 0o644, f.uid ?? owner, f.gid ?? owner)
         if (f.mtime) node.mtime = f.mtime
+        if (f.size !== undefined) node.size = f.size
         dir.children.push(node)
       } else {
         // dir spec — merge into an existing dir, or replace a blocking file
@@ -411,6 +423,7 @@ export class Fs {
       g: n.gid,
       t: n.mtime,
       c: n.kind === 'file' ? n.content : undefined,
+      s: n.size,
       ch: n.kind === 'dir' ? n.children.map(ser) : undefined,
     })
     return JSON.stringify(ser(this.root))
@@ -425,6 +438,7 @@ export class Fs {
       gid: x.g,
       mtime: x.t,
       content: x.c ?? '',
+      size: x.s,
       // self-heal snapshots polluted by duplicate seeding (pre-fix saves)
       children: x.ch
         ? deChildren(x.ch)

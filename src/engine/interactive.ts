@@ -81,11 +81,16 @@ export class InteractiveShell {
   }
 
   boot() {
+    // the box is measured, not hand-drawn: the borders derive from the title,
+    // so the corners can never drift apart again (they once did — the right
+    // │ stuck out two columns past the ┐/┘)
+    const title = 'TAKOSHELL OS 1.0 · octopus-power terminal'
+    const bar = '─'.repeat(title.length + 4) // 2 spaces of padding per side
     const lines = [
       '',
-      '\x1b[1;36m  ┌─────────────────────────────────────────────┐',
-      '  │   TAKOSHELL OS 1.0 · octopus-power terminal   │',
-      '  └─────────────────────────────────────────────┘\x1b[0m',
+      `\x1b[1;36m  ┌${bar}┐`,
+      `  │  ${title}  │`,
+      `  └${bar}┘\x1b[0m`,
       '',
     ]
     if (this.opts.motd?.length) {

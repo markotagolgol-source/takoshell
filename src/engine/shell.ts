@@ -74,6 +74,14 @@ export interface SysProc {
   state: 'running' | 'killed'
 }
 
+/** What `df` reports while a mission is loaded. `used` is computed live:
+ *  baselineMb + the island's declared file sizes, so cleaning the hog
+ *  actually lets the disk breathe. Absent = the default big island disk. */
+export interface DiskSpec {
+  totalMb: number
+  baselineMb: number
+}
+
 const MAX_WHILE_ITERS = 5000
 
 export class ShellSession {
@@ -108,6 +116,9 @@ export class ShellSession {
   tunnels: Record<string, { host: string; port: string }> = {}
   /** the user's crontab (crontab - / FILE) */
   crontab = ''
+  /** df sizes the mission declares (scenario disks); mission-static, so it is
+   *  re-applied on every mount instead of living in the snapshot */
+  disk: DiskSpec | null = null
   /** apt upgrade ran once this session (the catalog is "up to date" after) */
   aptUpgraded = false
   /** fake system processes (chapter 6); missions may seed their own */
