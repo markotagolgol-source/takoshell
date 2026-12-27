@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // course-reset.test.ts — "start this course again": the pure save transform
 // wipes exactly one course's missions, hands back that course's XP (floored
-// at 0), and leaves the other course, badges, streak and started flag alone.
+// at 0), and leaves the other courses, badges, streak and started flag alone.
 // ---------------------------------------------------------------------------
 
 import { describe, expect, it } from 'vitest'
@@ -52,12 +52,14 @@ describe('courseMissionIds', () => {
     }
   })
 
-  it('covers all 68 missions across the two courses with no overlap', () => {
-    const [linux, netsec] = COURSES
-    const a = courseMissionIds(linux.id)
-    const b = courseMissionIds(netsec.id)
-    expect(a.length + b.length).toBe(allMissions().length)
-    expect(a.filter((id) => b.includes(id))).toEqual([])
+  it('covers all 102 missions across the three courses with no overlap', () => {
+    const idsPerCourse = COURSES.map((c) => courseMissionIds(c.id))
+    expect(idsPerCourse.reduce((n, ids) => n + ids.length, 0)).toBe(allMissions().length)
+    for (let i = 0; i < idsPerCourse.length; i++) {
+      for (let j = i + 1; j < idsPerCourse.length; j++) {
+        expect(idsPerCourse[i].filter((id) => idsPerCourse[j].includes(id))).toEqual([])
+      }
+    }
   })
 })
 
@@ -65,21 +67,24 @@ describe('resetCourseProgress', () => {
   it('wipes the named course and only that course', () => {
     const linuxIds = courseMissionIds('linux')
     const netsecIds = courseMissionIds('netsec')
+    const gitIds = courseMissionIds('git')
     const before = saveWith(
       {
         [linuxIds[0]]: {},
         [linuxIds[1]]: { status: 'in-progress', stepsDone: 1 },
         [netsecIds[0]]: { hintsUsed: 2 },
+        [gitIds[0]]: {},
       },
-      { xp: xpOf.get(linuxIds[0])! },
+      { xp: xpOf.get(linuxIds[0])! + xpOf.get(gitIds[0])! },
     )
 
     const after = resetCourseProgress(before, 'linux')
 
     expect(after.missions[linuxIds[0]]).toBeUndefined()
     expect(after.missions[linuxIds[1]]).toBeUndefined()
-    // the other course keeps every scrap of its progress
+    // the other courses keep every scrap of their progress
     expect(after.missions[netsecIds[0]]).toEqual(before.missions[netsecIds[0]])
+    expect(after.missions[gitIds[0]]).toEqual(before.missions[gitIds[0]])
   })
 
   it('hands back exactly the XP of the course’s done missions, floored at 0', () => {

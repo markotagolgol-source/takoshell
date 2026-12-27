@@ -23,6 +23,14 @@ import { CHAPTER_13 } from './ch13'
 import { CHAPTER_14 } from './ch14'
 import { CHAPTER_15 } from './ch15'
 import { CHAPTER_16 } from './ch16'
+import { CHAPTER_17 } from './ch17'
+import { CHAPTER_18 } from './ch18'
+import { CHAPTER_19 } from './ch19'
+import { CHAPTER_20 } from './ch20'
+import { CHAPTER_21 } from './ch21'
+import { CHAPTER_22 } from './ch22'
+import { CHAPTER_23 } from './ch23'
+import { CHAPTER_24 } from './ch24'
 
 // play order inside the netsec course: intro → depth, and the capstone last.
 // (chapter ids are opaque — ch13/14/15/16 are the depth chapters)
@@ -43,6 +51,15 @@ export const CHAPTERS: Chapter[] = [
   CHAPTER_15,
   CHAPTER_16,
   CHAPTER_12,
+  // course 3 · Git & GitHub (ch17-ch24 play in order)
+  CHAPTER_17,
+  CHAPTER_18,
+  CHAPTER_19,
+  CHAPTER_20,
+  CHAPTER_21,
+  CHAPTER_22,
+  CHAPTER_23,
+  CHAPTER_24,
 ]
 
 /**
@@ -65,6 +82,13 @@ export const COURSES: Course[] = [
     blurb: 'Addressing, DNS, ssh, firewalls, services — every basic a homelab needs, capstone included.',
     chapterIds: ['ch9', 'ch13', 'ch10', 'ch14', 'ch11', 'ch15', 'ch16', 'ch12'],
   },
+  {
+    id: 'git',
+    title: 'Git & GitHub',
+    emoji: '🌿',
+    blurb: 'From first commit to shipped release: branches, merges, conflicts, undo, and the whole pull-request dance.',
+    chapterIds: ['ch17', 'ch18', 'ch19', 'ch20', 'ch21', 'ch22', 'ch23', 'ch24'],
+  },
 ]
 
 export function courseOf(chapterId: string): Course | undefined {
@@ -85,7 +109,7 @@ export function courseMissionIds(courseId: string): string[] {
 }
 
 /**
- * Wipe ONE course's progress from a save, leaving the other course, badges,
+ * Wipe ONE course's progress from a save, leaving the other courses, badges,
  * streak and started flag untouched — "start this course again". Done
  * missions of the course hand their XP back (floored at 0) so replaying the
  * course re-earns it honestly instead of granting XP twice; everything else

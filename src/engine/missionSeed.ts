@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 
 import { DiskSpec, ShellSession } from './shell'
+import { GitSeedSpec, seedGitRepo } from './commands-git'
 
 /**
  * The seed-bearing slice of a mission (structural: the engine never imports
@@ -16,6 +17,7 @@ export interface MissionSeeds {
   absoluteSeed?: Record<string, string | { content?: string; size?: number }>
   procSeed?: { pid: number; user?: string; cmd: string; cpu?: number; mem?: number }[]
   disk?: DiskSpec
+  gitSeed?: GitSeedSpec
 }
 
 export function applyMissionSeeds(sess: ShellSession, m: MissionSeeds, opts: { restored?: boolean } = {}) {
@@ -59,6 +61,19 @@ export function applyMissionSeeds(sess: ShellSession, m: MissionSeeds, opts: { r
         if (node) node.size = file.size
       }
     }
+  }
+  // A seeded git repo lives in the session snapshot like everything else, so a
+  // fresh mount builds it once; a restored snapshot that already has the repo
+  // (keyed by its root) keeps its state — older snapshots without it get the
+  // seed, same defensive rule as absoluteSeed.
+  if (m.gitSeed) {
+    const dir = m.gitSeed.dir
+    const root = dir
+      ? dir.startsWith('/')
+        ? dir
+        : `/home/tako/${dir.replace(/^~\/?/, '')}`
+      : null
+    if (!root || !restored || !sess.repos[root]) seedGitRepo(sess, m.gitSeed)
   }
   // mission-static (unlike killed procs or written files): re-applied on every
   // mount, fresh or restored, so it never needs to live in the snapshot

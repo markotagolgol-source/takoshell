@@ -98,6 +98,48 @@ const GOLDEN: Record<string, string[]> = {
   'ch16.m3': ['echo "tar -czf /home/tako/home-backup.tgz /home/tako/Documents" > backup.sh', 'chmod +x backup.sh', 'echo "0 3 * * * /home/tako/backup.sh" | crontab -', 'crontab -l'],
   'ch16.m4': ['curl http://takoshell.io', 'curl https://takoshell.io', 'curl https://localhost'],
   'ch16.m5': ['sudo apt install nginx', 'echo "<h1>TAKO LIGHTHOUSE PAGE</h1>" | sudo tee /var/www/html/index.html', 'sudo ufw allow 80/tcp', 'sudo ufw enable', 'curl localhost'],
+  // ---- course 3 · ch17 The Ledger (Git & GitHub) ----
+  'ch17.m1': ['git init ship-log', 'cd ship-log', 'echo "Day 1: sighted the bay" > captain.log', 'git status', 'git add captain.log', 'git status', 'git commit -m "First entry: the bay"'],
+  'ch17.m2': ['cd ship-log', 'git log', 'git log --oneline', 'echo "Day 3: a gull stole the compass" >> captain.log', 'git add captain.log', 'git commit -m "Day 3: the gull incident"', 'git log --oneline -n 1', 'git show HEAD'],
+  'ch17.m3': ['cd ship-log', 'echo "The storm passed at dawn" >> captain.log', 'git diff', 'git add captain.log', 'git diff --staged', 'git commit -m "Record the storm"'],
+  'ch17.m4': ['cd ship-log', 'echo "*.tmp" > .gitignore', 'echo "half a thought about sails" > scratch.tmp', 'git add .', 'git status', 'git commit -m "Ignore the scratch drafts"'],
+  'ch17.m5': ['cd archive', 'echo "scratch.tmp" > .gitignore', 'git add cargo_manifest.txt ideas.txt .gitignore', 'git commit -m "Manifest v2 and the idea list"'],
+  'ch17.m6': ['cd workshop', 'git log --oneline', 'git status', 'echo "a wild idea" > idea.txt', 'git add idea.txt', 'git commit -m "my own commit!"', 'git show HEAD', 'cat hull.txt', 'echo "more" >> hull.txt', 'git diff', 'mkdir nest', 'ls', 'date', 'uname -a', 'history'],
+  // ---- ch18 Looking Closely ----
+  'ch18.m1': ['cd ship-log', 'git log --oneline', 'git show HEAD~2', 'git checkout main~2', 'git switch -'],
+  'ch18.m2': ['cd ship-log', 'echo "draft: mutiny?? probably not" >> captain.log', 'git add captain.log', 'git restore --staged captain.log', 'git restore captain.log', 'git status'],
+  'ch18.m3': ['cd archive', 'git mv drafts/old_charter.txt drafts/archived_charter.txt', 'git commit -m "Archive the old charter"', 'git rm report.txt', 'git commit -m "Retire the barnacle report"'],
+  'ch18.m4': ['cd supplies', 'git log --oneline', 'git show HEAD', 'git revert HEAD'],
+  // ---- ch19 Parallel Timelines ----
+  'ch19.m1': ['cd ship-log', 'git switch -c rigging', 'echo "knot plan: bowline everywhere" > rigging.md', 'git add rigging.md', 'git commit -m "Plan the bowline refit"', 'git switch main', 'ls', 'git switch rigging', 'ls'],
+  'ch19.m2': ['cd ship-log', 'git log --oneline sail-trim', 'git switch main', 'git merge sail-trim', 'git merge sail-trim', 'git branch -d sail-trim'],
+  'ch19.m3': ['cd garden', 'git branch', 'git branch -d old-tent', 'git branch -d wild-idea', 'git branch -D wild-idea', 'git branch'],
+  'ch19.m4': ['cd dock', 'git switch -c hotfix/lamp', 'echo "LIT" > dock_status.txt', 'git add dock_status.txt', 'git commit -m "hotfix: light the dock lamp"', 'git switch main', 'git merge hotfix/lamp', 'git branch -d hotfix/lamp'],
+  // ---- ch20 The Conflict ----
+  'ch20.m1': ['cd ship-log', 'echo "hardtack: flour, water, extra tears" > recipe.txt', 'git commit -am "Main version: extra tears"', 'git merge pirates', 'cat recipe.txt', 'git status'],
+  'ch20.m2': ['cd ship-log', 'cat recipe.txt', 'echo "hardtack: flour, water, tears AND rum" > recipe.txt', 'git add recipe.txt', 'git commit -m "Merge both recipes: tears and rum"'],
+  'ch20.m3': ['cd ship-log', 'git status', 'git merge --abort', 'git status'],
+  'ch20.m4': ['cd tavern', 'echo -e "chowder: clams, cream, potato\nkraken meat (optional, brave)\nsaffron (a pinch, expensive)" > chowder.txt', 'git add chowder.txt', 'git commit -m "Merge both cooks: kraken meets saffron"'],
+  // ---- ch21 Undo & Rescue ----
+  'ch21.m1': ['cd ship-log', 'git show HEAD --stat', 'echo "high tide: dawn. low tide: also dawn (island)" > tide_table.txt', 'git add tide_table.txt', 'git commit --amend -m "Day 2: calm seas, tide table attached"', 'git log --oneline'],
+  'ch21.m2': ['cd ship-log', 'git reset --soft HEAD~1', 'git status', 'git restore --staged captain.log', 'git status'],
+  'ch21.m3': ['cd ship-log', 'git show HEAD --stat', 'git reset --hard HEAD~1', 'git status', 'cat captain.log'],
+  'ch21.m4': ['cd ship-log', 'git reset --hard HEAD~1', 'git reflog', 'git reset --hard HEAD@{1}', 'git log --oneline', 'cat pearl.txt'],
+  'ch21.m5': ['cd ship-log', 'git reflog', 'git reset --hard HEAD@{1}', 'git log --oneline', 'cat captain.log'],
+  // ---- ch22 Remotes & GitHub ----
+  'ch22.m1': ['gh auth login', 'gh repo create ship-log --public', 'gh repo view tako/ship-log', 'gh auth status'],
+  'ch22.m2': ['cd ship-log', 'gh auth login', 'git remote add origin https://github.com/tako/ship-log.git', 'git remote -v', 'git push -u origin main', 'git status', 'gh repo view tako/ship-log'],
+  'ch22.m3': ['git clone https://github.com/shipwrights/reef-recipes.git', 'cd reef-recipes', 'git log --oneline', 'git remote -v', 'git status'],
+  'ch22.m4': ['cd ship-log', 'git status', 'git fetch', 'git status', 'git pull', 'git status'],
+  'ch22.m5': ['cd ship-log', 'gh auth login', 'echo "reef survey: the bay in spring" > survey.md', 'git add survey.md', 'git commit -m "Add the reef survey"', 'git push', 'git pull --rebase', 'git push'],
+  // ---- ch23 Working With Others ----
+  'ch23.m1': ['cd ship-log', 'gh auth login', 'git switch -c feature/beacon', 'echo "beacon: lit at dusk, dark at dawn" > beacon.md', 'git add beacon.md', 'git commit -m "Add the beacon plan"', 'git push -u origin feature/beacon', 'gh repo view tako/ship-log'],
+  'ch23.m2': ['cd ship-log', 'gh auth login', 'git switch feature/beacon', 'gh pr create --title "Add the beacon plan" --body "Lights the reef at dusk. Review the dusk part."', 'gh pr view', 'gh pr list'],
+  'ch23.m3': ['cd ship-log', 'gh auth login', 'gh pr merge 1', 'git switch main', 'git pull', 'git log --oneline -n 2'],
+  'ch23.m4': ['cd ship-log', 'gh auth login', 'echo "my galley note" > galley_note.md', 'git add galley_note.md', 'git commit -m "Polish the galley ledger"', 'git pull --rebase', 'git push'],
+  // ---- ch24 Ship the Lighthouse ----
+  'ch24.m1': ['cd lighthouse', 'gh auth login', 'git switch -c release/lens', 'echo "lens: polished" > beacon.txt', 'git add beacon.txt', 'git commit -m "Fix the beacon lens"', 'echo "logs/" > .gitignore', 'git add .gitignore', 'git commit -m "Ignore the beacon logs"', 'git push -u origin release/lens', 'gh pr create --title "Release: polished lens" --body "ships tonight"', 'gh pr merge 1', 'git switch main', 'git pull', 'git tag v1.0'],
+  'ch24.m2': ['cd forge', 'git status', 'git log --oneline', 'echo "a duck, seaworthy" > duck.md', 'git add duck.md', 'git commit -m "Add the duck"', 'git show HEAD', 'mkdir nest', 'ls', 'cat fleet.md', 'date', 'uname -a', 'history'],
 }
 
 function buildSession(m: Mission): ShellSession {
@@ -132,7 +174,7 @@ describe('FULL ARC ROBOT — every mission completes via its golden path', () =>
   it('every mission has a golden script', () => {
     const missing = missions.filter((m) => !(m.id in GOLDEN))
     expect(missing.map((m) => m.id)).toEqual([])
-    expect(missions.length).toBe(68)
+    expect(missions.length).toBe(102)
   })
 
   for (const [chapterIdx, chapter] of CHAPTERS.entries()) {
@@ -191,11 +233,29 @@ describe('FULL ARC ROBOT — every mission completes via its golden path', () =>
     }
   })
 
-  it('COURSES ARE INDEPENDENT — the first mission of both courses is open on a fresh save', () => {
+  it('COURSES ARE INDEPENDENT — the first mission of every course is open on a fresh save', () => {
     const empty = { missions: {} }
     expect(isMissionUnlocked(empty, 'ch1.m1')).toBe(true)
     expect(isMissionUnlocked(empty, 'ch9.m1')).toBe(true)
     expect(isChapterUnlocked(empty, CHAPTERS.findIndex((c) => c.id === 'ch9'))).toBe(true)
+    // the Git & GitHub course starts open too
+    expect(isMissionUnlocked(empty, 'ch17.m1')).toBe(true)
+    expect(isMissionUnlocked(empty, 'ch18.m1')).toBe(false)
+    expect(isChapterUnlocked(empty, CHAPTERS.findIndex((c) => c.id === 'ch17'))).toBe(true)
+    expect(isChapterUnlocked(empty, CHAPTERS.findIndex((c) => c.id === 'ch18'))).toBe(false)
+  })
+
+  it('course 3 sequences within itself; other courses never gate it', () => {
+    const empty = { missions: {} }
+    expect(isMissionUnlocked(empty, 'ch17.m2')).toBe(false)
+    const done = (id: string) => [id, { status: 'done' }] as const
+    const afterCh17 = {
+      missions: Object.fromEntries(CHAPTERS.find((c) => c.id === 'ch17')!.missions.map((m) => done(m.id))),
+    }
+    expect(isMissionUnlocked(afterCh17, 'ch18.m1')).toBe(true)
+    // zero linux/netsec progress never blocks the git course
+    expect(isMissionUnlocked(afterCh17, 'ch2.m1')).toBe(false)
+    expect(isMissionUnlocked(afterCh17, 'ch9.m2')).toBe(false)
   })
 
   it('course 2 sequences within itself; no course-1 progress is ever required', () => {
@@ -309,6 +369,8 @@ describe('PRACTICE SETS — "Need more practice" serves fresh, completable exerc
         seed: p.seed ?? m.seed,
         absoluteSeed: p.absoluteSeed ?? m.absoluteSeed,
         procSeed: p.procSeed ?? m.procSeed,
+        disk: p.disk ?? m.disk,
+        gitSeed: p.gitSeed ?? m.gitSeed,
         steps: p.steps ?? m.steps,
         goal: p.goal ?? m.goal,
       }

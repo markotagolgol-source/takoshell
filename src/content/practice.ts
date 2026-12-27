@@ -2758,4 +2758,1450 @@ export const PRACTICE: Record<string, MissionPractice | MissionPractice[]> = {
       'curl localhost',
     ],
   },
+  // ==========================================================================
+  // Git & GitHub course (ch17–ch24) — same skills, fresh ledgers.
+  // ==========================================================================
+
+  // ---- ch17 The Ledger ----------------------------------------------------
+
+  'ch17.m1': {
+    label: 'practice: a different folder, a different first page',
+    gitSeed: undefined,
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Open a ledger for the galley instead:',
+        cmd: 'git init galley-book',
+        teach: 'git init turns any fresh folder name into a repository.',
+        expect: 'Initialized empty Git repository in /home/tako/galley-book/.git/',
+        check: all(
+          { kind: 'cmdRan', pattern: '^git init( +[^ ]+)?$' },
+          { kind: 'fileExists', path: '/home/tako/galley-book', fileKind: 'dir' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Step in:',
+        cmd: 'cd galley-book',
+        teach: 'git commands work inside the repository.',
+        expect: 'the prompt changes to ~/galley-book',
+        check: { kind: 'cwdIs', path: '/home/tako/galley-book' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Write its first page:',
+        cmd: 'echo "Monday: chowder for forty" > soups.md',
+        teach: 'Ordinary files are what git remembers — make one.',
+        expect: '(no output)',
+        check: { kind: 'fileContains', path: '/home/tako/galley-book/soups.md', pattern: 'chowder for forty' },
+      }),
+      g({
+        id: 'p4',
+        text: 'Ask git what it sees, then stage the page:',
+        cmd: 'git status   then   git add soups.md',
+        teach: 'status shows Untracked; add moves the file into the basket.',
+        expect: 'status before: Untracked files · after add: staged, quiet',
+        check: { kind: 'gitStagedHas', file: 'soups.md' },
+      }),
+      g({
+        id: 'p5',
+        text: 'Seal the snapshot:',
+        cmd: 'git commit -m "Monday: chowder day"',
+        teach: 'The first commit is the root of your history.',
+        expect: '[main (root-commit) xxxx] Monday: chowder day',
+        check: all(
+          { kind: 'gitCommitHas', msgPattern: 'chowder day', file: 'soups.md' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'git init galley-book',
+      'cd galley-book',
+      'echo "Monday: chowder for forty" > soups.md',
+      'git status',
+      'git add soups.md',
+      'git commit -m "Monday: chowder day"',
+    ],
+  },
+
+  'ch17.m2': {
+    label: 'practice: a deeper ledger to read',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } },
+        { msg: 'Hour 4: fog rolls in', files: { 'watch.log': 'hour 1: quiet\nhour 4: fog rolls in\n' } },
+        { msg: 'Hour 7: fog lifts', files: { 'watch.log': 'hour 1: quiet\nhour 4: fog rolls in\nhour 7: fog lifts\n' } },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, then read all three entries compactly:',
+        cmd: 'cd ship-log   then   git log --oneline',
+        teach: 'Newest first. The hour-7 entry sits on top.',
+        expect: 'three lines',
+        check: all(
+          { kind: 'cmdRan', pattern: '^git log --oneline( +-n +\d+)?$' },
+          { kind: 'outputMatches', pattern: 'fog lifts' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Append the last hour and commit it:',
+        cmd: 'echo "hour 9: Relief. Finally." >> watch.log   then   git add watch.log   then   git commit -m "Hour 9: relief arrives"',
+        teach: 'The stage-then-commit dance, third entry in.',
+        expect: '[main xxxx] Hour 9: relief arrives',
+        check: { kind: 'gitCommitCount', min: 4 },
+      }),
+      g({
+        id: 'p3',
+        text: 'Show only the newest entry’s diff:',
+        cmd: 'git show HEAD',
+        teach: 'git show prints one commit’s message and its +/- diff.',
+        expect: '+hour 9: Relief. Finally.',
+        check: all(
+          { kind: 'cmdRan', pattern: '^git show.*$' },
+          { kind: 'outputMatches', pattern: '\+hour 9' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'git log --oneline',
+      'echo "hour 9: Relief. Finally." >> watch.log',
+      'git add watch.log',
+      'git commit -m "Hour 9: relief arrives"',
+      'git show HEAD',
+    ],
+  },
+
+  'ch17.m3': {
+    label: 'practice: a different storm',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } }],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, then log a squall:',
+        cmd: 'cd ship-log   then   echo "hour 3: a squall, brief but rude" >> watch.log',
+        teach: 'An unstaged edit — git diff can see it, the basket cannot.',
+        expect: '(no output)',
+        check: { kind: 'fileContains', path: '/home/tako/ship-log/watch.log', pattern: 'squall, brief but rude' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Inspect it unstaged, then staged:',
+        cmd: 'git diff   then   git add watch.log   then   git diff --staged',
+        teach: 'Same lines, two questions: "on disk vs basket" then "basket vs ledger".',
+        expect: '+hour 3 both times (empty diff before the add)',
+        check: all(
+          { kind: 'gitStagedHas', file: 'watch.log' },
+          { kind: 'outputMatches', pattern: '\+hour 3' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Seal the squall into history:',
+        cmd: 'git commit -m "Log the squall"',
+        teach: 'The basket lands. Tree clean.',
+        expect: '[main xxxx] Log the squall',
+        check: all(
+          { kind: 'gitCommitHas', msgPattern: 'Log the squall' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'echo "hour 3: a squall, brief but rude" >> watch.log',
+      'git diff',
+      'git add watch.log',
+      'git diff --staged',
+      'git commit -m "Log the squall"',
+    ],
+  },
+
+  'ch17.m4': {
+    label: 'practice: ignore the build junk',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } }],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, then ignore the whole build folder:',
+        cmd: 'cd ship-log   then   echo "build/" > .gitignore',
+        teach: 'A trailing slash names a FOLDER pattern — everything inside vanishes from git’s view.',
+        expect: '(no output)',
+        check: { kind: 'fileContains', path: '/home/tako/ship-log/.gitignore', pattern: 'build/' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Make the junk folder for real:',
+        cmd: 'mkdir -p build && echo "artifacts" > build/out.bin',
+        teach: 'Real clutter, on disk, invisible to git after the ignore rule lands.',
+        expect: '(no output)',
+        check: { kind: 'fileExists', path: '/home/tako/ship-log/build/out.bin', fileKind: 'file' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Stage everything with a dot, then commit:',
+        cmd: 'git add .   then   git commit -m "Ignore the build folder"',
+        teach: 'git add . respects the ignore list — only .gitignore enters the basket.',
+        expect: '[main xxxx] Ignore the build folder',
+        check: all(
+          { kind: 'gitCommitHas', msgPattern: 'Ignore the build', file: '.gitignore' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'echo "build/" > .gitignore',
+      'mkdir -p build && echo "artifacts" > build/out.bin',
+      'git add .',
+      'git commit -m "Ignore the build folder"',
+    ],
+  },
+
+  'ch17.m5': {
+    label: 'practice: the quartermaster’s desk',
+    gitSeed: {
+      dir: 'quartermaster',
+      commits: [
+        { msg: 'Inventory, first pass', files: { 'inventory.txt': 'lanterns x6\nrope x12\n' } },
+      ],
+    },
+    seed: {
+      quartermaster: {
+        'wishlist.txt': 'spyglass\nwaterproof maps\n',
+        'draft.tmp': 'maybe a cannon?? no.\n',
+      },
+    },
+    goal: {
+      text: 'git status is clean; history holds a commit with inventory.txt AND wishlist.txt; draft.tmp still exists on disk.',
+      check: all(
+        { kind: 'gitClean' },
+        { kind: 'gitCommitHas', file: 'inventory.txt' },
+        { kind: 'gitCommitHas', file: 'wishlist.txt' },
+        { kind: 'fileExists', path: '/home/tako/quartermaster/draft.tmp', fileKind: 'file' },
+      ),
+      hints: {
+        idea: 'Same riddle, new desk: two files belong in the ledger, the draft never does.',
+        tool: 'echo draft.tmp > .gitignore, git add inventory.txt wishlist.txt .gitignore, git commit -m.',
+        example: 'git add a.txt b.txt stages two files for one commit.',
+        solution: 'echo "draft.tmp" > .gitignore  →  git add inventory.txt wishlist.txt .gitignore  →  git commit -m "Inventory update and the wishlist"',
+      },
+    },
+    solution: [
+      'cd quartermaster',
+      'echo "draft.tmp" > .gitignore',
+      'git add inventory.txt wishlist.txt .gitignore',
+      'git commit -m "Inventory update and the wishlist"',
+    ],
+  },
+
+  // ---- ch18 Looking Closely --------------------------------------------------
+
+  'ch18.m1': {
+    label: 'practice: visit an older hour',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Hour 1: quiet', files: { 'watch.log': 'hour 1: quiet\n' } },
+        { msg: 'Hour 2: meteor!', files: { 'watch.log': 'hour 1: quiet\nhour 2: meteor! made a wish\n' } },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, then read the compact history:',
+        cmd: 'cd ship-log   then   git log --oneline',
+        teach: 'Two entries; the meteor is on top (newest first).',
+        expect: 'two lines',
+        check: all(
+          { kind: 'cmdRan', pattern: '^git log --oneline( +-n +\d+)?$' },
+          { kind: 'outputMatches', pattern: 'meteor' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Inspect the FIRST entry with HEAD~1:',
+        cmd: 'git show HEAD~1',
+        teach: 'HEAD~1 = one before now = the oldest commit here.',
+        expect: '+hour 1: quiet',
+        check: all(
+          { kind: 'cmdRan', pattern: '^git show.*$' },
+          { kind: 'outputMatches', pattern: '\+hour 1' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Visit the past, then hop home:',
+        cmd: 'git checkout main~1   then   git switch -',
+        teach: 'Detached HEAD visits; git switch - returns. The past never minded.',
+        expect: 'HEAD is now at Hour 1... then Switched to branch main',
+        check: all(
+          { kind: 'gitBranchIs', branch: 'main' },
+          { kind: 'fileContains', path: '/home/tako/ship-log/watch.log', pattern: 'meteor' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'git log --oneline',
+      'git show HEAD~1',
+      'git checkout main~1',
+      'git switch -',
+    ],
+  },
+
+  'ch18.m2': {
+    label: 'practice: unstage a regret',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } }],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, stage a bad joke:',
+        cmd: 'cd ship-log   then   echo "hour 2: nothing happened (a lie)" >> watch.log   then   git add watch.log',
+        teach: 'The joke sits in the basket, one commit away from eternity.',
+        expect: '(quiet after the three commands)',
+        check: { kind: 'gitStagedHas', file: 'watch.log' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Unstage it (the edit survives), then discard the edit:',
+        cmd: 'git restore --staged watch.log   then   git restore watch.log',
+        teach: '--staged empties the basket for the file; plain restore reverts the file to its committed self.',
+        expect: '(quiet; watch.log back to hour 1 only)',
+        check: all(
+          { kind: 'fileNotContains', path: '/home/tako/ship-log/watch.log', pattern: 'a lie' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'echo "hour 2: nothing happened (a lie)" >> watch.log',
+      'git add watch.log',
+      'git restore --staged watch.log',
+      'git restore watch.log',
+    ],
+  },
+
+  'ch18.m3': {
+    label: 'practice: tidy the map drawer',
+    gitSeed: {
+      dir: 'archive',
+      commits: [
+        {
+          msg: 'Map drawer opens',
+          files: { 'charts/old_route.txt': 'around the storm (long way)\n', 'notes.txt': 'buy better ink\n' },
+        },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Into the archive, rename the chart:',
+        cmd: 'cd archive   then   git mv charts/old_route.txt charts/safe_route.txt',
+        teach: 'git mv renames AND stages the rename.',
+        expect: '(quiet; the chart has a new name)',
+        check: all(
+          { kind: 'fileExists', path: '/home/tako/archive/charts/safe_route.txt', fileKind: 'file' },
+          { kind: 'fileMissing', path: '/home/tako/archive/charts/old_route.txt' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Commit the rename, then remove the notes:',
+        cmd: 'git commit -m "Rename to the safe route"   then   git rm notes.txt',
+        teach: 'Deletion staged with git rm — disk and ledger agree in one move.',
+        expect: '[main xxxx] Rename... then rm \'notes.txt\'',
+        check: { kind: 'fileMissing', path: '/home/tako/archive/notes.txt' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Retire the notes in history too:',
+        cmd: 'git commit -m "Out of ink anyway"',
+        teach: 'Two tidy commits: one rename, one removal.',
+        expect: '[main xxxx] Out of ink anyway',
+        check: all(
+          { kind: 'gitCommitHas', msgPattern: 'Out of ink' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd archive',
+      'git mv charts/old_route.txt charts/safe_route.txt',
+      'git commit -m "Rename to the safe route"',
+      'git rm notes.txt',
+      'git commit -m "Out of ink anyway"',
+    ],
+  },
+
+  'ch18.m4': {
+    label: 'practice: revert the midnight snack',
+    gitSeed: {
+      dir: 'supplies',
+      commits: [
+        { msg: 'Stock the pantry', files: { 'pantry.txt': 'flour x5\nsalt x1\n' } },
+        { msg: 'Add pickles', files: { 'pantry.txt': 'flour x5\nsalt x1\npickles x2\n' } },
+        {
+          msg: 'Hide candy in the pantry (my secret)',
+          files: { 'pantry.txt': 'flour x5\nsalt x1\npickles x2\ncandy x99 (secret)\n' },
+        },
+      ],
+    },
+    goal: {
+      text: 'pantry.txt no longer mentions candy, history holds a Revert commit, tree clean.',
+      check: all(
+        { kind: 'fileNotContains', path: '/home/tako/supplies/pantry.txt', pattern: 'candy' },
+        { kind: 'gitCommitHas', msgPattern: 'Revert' },
+        { kind: 'gitClean' },
+      ),
+      hints: {
+        idea: 'The secret candy commit is HEAD. Read it, then write its opposite.',
+        tool: 'git show HEAD to read, git revert HEAD to undo politely.',
+        example: 'git revert HEAD creates a new commit that removes exactly the candy line.',
+        solution: 'git log --oneline  →  git show HEAD  →  git revert HEAD',
+      },
+    },
+    solution: [
+      'cd supplies',
+      'git log --oneline',
+      'git show HEAD',
+      'git revert HEAD',
+    ],
+  },
+
+  // ---- ch19 Parallel Timelines --------------------------------------------------
+
+  'ch19.m1': {
+    label: 'practice: the flagpole branch',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } }],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, grow a flag branch:',
+        cmd: 'cd ship-log   then   git switch -c flagpole',
+        teach: 'A side timeline for flag business.',
+        expect: "Switched to a new branch 'flagpole'",
+        check: { kind: 'gitBranchIs', branch: 'flagpole' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Work on it:',
+        cmd: 'echo "flag: a squid on orange" > flag.md   then   git add flag.md   then   git commit -m "Design the squid flag"',
+        teach: 'Commits stack on flagpole; main never sees them.',
+        expect: '[flagpole xxxx] Design the squid flag',
+        check: { kind: 'gitCommitHas', msgPattern: 'squid flag' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Flip to main and back — watch the file come and go:',
+        cmd: 'git switch main   then   git switch flagpole',
+        teach: 'Switching rewrites the folder to the timeline’s truth, both directions.',
+        expect: 'flag.md vanishes then returns',
+        check: all(
+          { kind: 'gitBranchIs', branch: 'flagpole' },
+          { kind: 'fileExists', path: '/home/tako/ship-log/flag.md', fileKind: 'file' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'git switch -c flagpole',
+      'echo "flag: a squid on orange" > flag.md',
+      'git add flag.md',
+      'git commit -m "Design the squid flag"',
+      'git switch main',
+      'git switch flagpole',
+    ],
+  },
+
+  'ch19.m2': {
+    label: 'practice: merge the knot study',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } }],
+      branches: [
+        { name: 'knots', commits: [{ msg: 'Study the bowline', files: { 'knots.md': 'the bowline: a rabbit comes out of the hole\n' } }] },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, stand on main, merge the study:',
+        cmd: 'cd ship-log   then   git switch main   then   git merge knots',
+        teach: 'Merges land where you stand. main is strictly behind → Fast-forward.',
+        expect: 'Fast-forward',
+        check: all(
+          { kind: 'outputMatches', pattern: 'Fast-forward|Merge' },
+          { kind: 'fileExists', path: '/home/tako/ship-log/knots.md', fileKind: 'file' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Merge again — git shrugs:',
+        cmd: 'git merge knots',
+        teach: '"Already up to date." Merges remember.',
+        expect: 'Already up to date.',
+        check: { kind: 'outputMatches', pattern: 'Already up to date' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Prune the finished branch:',
+        cmd: 'git branch -d knots',
+        teach: 'Merged branches delete safely with lowercase -d.',
+        expect: 'Deleted branch knots (was xxxx)',
+        check: { kind: 'gitClean' },
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'git switch main',
+      'git merge knots',
+      'git merge knots',
+      'git branch -d knots',
+    ],
+  },
+
+  'ch19.m3': {
+    label: 'practice: prune two more branches',
+    gitSeed: {
+      dir: 'garden',
+      commits: [
+        { msg: 'Plant the garden', files: { 'plans.md': 'roses north\n' } },
+        { msg: 'Sketch the fence', files: { 'fence.md': 'white, obviously\n' } },
+        { msg: 'Add the pond', files: { 'plans.md': 'roses north\npond west\n' } },
+      ],
+      branches: [
+        { name: 'done-fence', commits: [] },
+        { name: 'haunted-well', commits: [{ msg: 'A haunted well??', files: { 'well.md': 'do not dig here\n' } }] },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Into the garden, list the branches:',
+        cmd: 'cd garden   then   git branch',
+        teach: 'Three side branches live here; the * marks main.',
+        expect: 'main*, done-fence, haunted-well',
+        check: { kind: 'outputMatches', pattern: 'haunted-well' },
+      }),
+      g({
+        id: 'p2',
+        text: 'The fence is merged — prune it gently:',
+        cmd: 'git branch -d done-fence',
+        teach: 'Fully-merged branches pass the -d safety check.',
+        expect: 'Deleted branch done-fence (was xxxx)',
+        check: { kind: 'outputMatches', pattern: 'Deleted branch done-fence' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Try the well gently — meet the refusal — then force it:',
+        cmd: 'git branch -d haunted-well   then   git branch -D haunted-well',
+        teach: '-d protects unmerged work; -D overrides when you are SURE.',
+        expect: 'not fully merged... then Deleted branch haunted-well',
+        check: all(
+          { kind: 'outputMatches', pattern: 'Deleted branch haunted-well' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd garden',
+      'git branch',
+      'git branch -d done-fence',
+      'git branch -d haunted-well',
+      'git branch -D haunted-well',
+    ],
+  },
+
+  'ch19.m4': {
+    label: 'practice: hotfix the wrong flag',
+    gitSeed: {
+      dir: 'dock',
+      commits: [
+        { msg: 'Dock site v1', files: { 'flag.txt': 'the old flag: BLUE\n', 'hours.txt': 'open: always\n' } },
+      ],
+    },
+    goal: {
+      text: 'On main: flag.txt says ORANGE, a hotfix commit is in history, tree clean.',
+      check: all(
+        { kind: 'gitBranchIs', branch: 'main' },
+        { kind: 'fileContains', path: '/home/tako/dock/flag.txt', pattern: 'ORANGE' },
+        { kind: 'gitCommitHas', msgPattern: 'hotfix|flag' },
+        { kind: 'gitClean' },
+      ),
+      hints: {
+        idea: 'Branch, fix the one line, commit, back to main, merge, prune.',
+        tool: 'switch -c → echo + add + commit → switch main → merge → branch -d.',
+        example: 'echo "the new flag: ORANGE" > flag.txt is the fix.',
+        solution: 'git switch -c hotfix/flag  →  echo "the new flag: ORANGE" > flag.txt  →  git add flag.txt  →  git commit -m "hotfix: the orange flag"  →  git switch main  →  git merge hotfix/flag  →  git branch -d hotfix/flag',
+      },
+    },
+    solution: [
+      'cd dock',
+      'git switch -c hotfix/flag',
+      'echo "the new flag: ORANGE" > flag.txt',
+      'git add flag.txt',
+      'git commit -m "hotfix: the orange flag"',
+      'git switch main',
+      'git merge hotfix/flag',
+      'git branch -d hotfix/flag',
+    ],
+  },
+
+  // ---- ch20 The Conflict --------------------------------------------------
+
+  'ch20.m1': {
+    label: 'practice: collide the anthem',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Anthem: original verse', files: { 'anthem.txt': 'we love the sea, the sea loves us\n' } }],
+      branches: [
+        {
+          name: 'shanty_crew',
+          at: 0,
+          commits: [{ msg: 'Shanty crew: louder sea', files: { 'anthem.txt': 'we LOVE the sea, the sea LOVES us more\n' } }],
+        },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, give main its own verse (commit -am does add+commit for tracked files):',
+        cmd: 'cd ship-log   then   echo "we love the sea, and biscuits" > anthem.txt   then   git commit -am "Main verse: and biscuits"',
+        teach: '-am stages tracked-file edits and commits in one swing.',
+        expect: '[main xxxx] Main verse: and biscuits',
+        check: { kind: 'gitCommitHas', msgPattern: 'Main verse' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Merge the shanty crew — collide on purpose:',
+        cmd: 'git merge shanty_crew',
+        teach: 'Same line, changed on both sides: git stops and asks.',
+        expect: 'CONFLICT (content): Merge conflict in anthem.txt',
+        check: { kind: 'outputMatches', pattern: 'CONFLICT \\(content\\)' },
+      }),
+      g({
+        id: 'p3',
+        text: 'See the markers, then the unmerged path in status:',
+        cmd: 'cat anthem.txt   then   git status',
+        teach: 'Markers preserve both sides; status lists Unmerged paths.',
+        expect: '<<<<<<< HEAD in the file · Unmerged paths in status',
+        check: { kind: 'outputMatches', pattern: 'Unmerged paths' },
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'echo "we love the sea, and biscuits" > anthem.txt',
+      'git commit -am "Main verse: and biscuits"',
+      'git merge shanty_crew',
+      'cat anthem.txt',
+      'git status',
+    ],
+  },
+
+  'ch20.m2': {
+    label: 'practice: settle the anthem',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Anthem: original verse', files: { 'anthem.txt': 'we love the sea, the sea loves us\n' } },
+        { msg: 'Main verse: and biscuits', files: { 'anthem.txt': 'we love the sea, and biscuits\n' } },
+      ],
+      branches: [
+        {
+          name: 'shanty_crew',
+          at: 0,
+          commits: [{ msg: 'Shanty crew: louder sea', files: { 'anthem.txt': 'we LOVE the sea, the sea LOVES us more\n' } }],
+        },
+      ],
+      mergeConflict: { branch: 'shanty_crew' },
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, read the battlefield:',
+        cmd: 'cd ship-log   then   cat anthem.txt',
+        teach: 'Both verses sit between markers. Resolution = write the final truth.',
+        expect: '<<<<<<< HEAD visible',
+        check: { kind: 'outputMatches', pattern: '<<<<<<< HEAD' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Write the peace version (both ideas, no markers):',
+        cmd: 'echo "we love the sea, and biscuits, LOUDLY" > anthem.txt',
+        teach: 'No <<<<<<<, no =======, no >>>>>>> — one final truth.',
+        expect: '(quiet)',
+        check: all(
+          { kind: 'fileContains', path: '/home/tako/ship-log/anthem.txt', pattern: 'LOUDLY' },
+          { kind: 'fileNotContains', path: '/home/tako/ship-log/anthem.txt', pattern: '<<<<<<<|>>>>>>>' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Stage the peace, commit the merge:',
+        cmd: 'git add anthem.txt   then   git commit -m "Merge anthems: biscuits, loudly"',
+        teach: 'add declares resolution; commit folds both parents into one history.',
+        expect: '[main xxxx] Merge anthems: biscuits, loudly',
+        check: all(
+          { kind: 'gitCommitHas', msgPattern: 'Merge anthems' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'cat anthem.txt',
+      'echo "we love the sea, and biscuits, LOUDLY" > anthem.txt',
+      'git add anthem.txt',
+      'git commit -m "Merge anthems: biscuits, loudly"',
+    ],
+  },
+
+  'ch20.m3': {
+    label: 'practice: abort the sea shanty war',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Anthem: original verse', files: { 'anthem.txt': 'we love the sea, the sea loves us\n' } },
+        { msg: 'Main verse: hummed', files: { 'anthem.txt': 'we love the sea (hummed)\n' } },
+      ],
+      branches: [
+        {
+          name: 'bagpipes',
+          at: 0,
+          commits: [{ msg: 'Bagpipe faction: PIPES', files: { 'anthem.txt': 'we love the sea AND THE PIPES\n' } }],
+        },
+      ],
+      mergeConflict: { branch: 'bagpipes' },
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, confirm the war:',
+        cmd: 'cd ship-log   then   git status',
+        teach: 'Unmerged paths = mid-merge. You could fight; today you abort.',
+        expect: 'Unmerged paths',
+        check: { kind: 'outputMatches', pattern: 'Unmerged paths' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Abort the whole merge:',
+        cmd: 'git merge --abort',
+        teach: '--abort restores the exact pre-merge world. Not today, bagpipes.',
+        expect: '(quiet)',
+        check: all(
+          { kind: 'fileContains', path: '/home/tako/ship-log/anthem.txt', pattern: 'hummed' },
+          { kind: 'fileNotContains', path: '/home/tako/ship-log/anthem.txt', pattern: 'PIPES|<<<<<<<' },
+        ),
+      }),
+      g({
+        id: 'p3',
+        text: 'Confirm the ledger never knew:',
+        cmd: 'git status',
+        teach: 'Clean tree — the merge un-happened.',
+        expect: 'nothing to commit, working tree clean',
+        check: { kind: 'gitClean' },
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'git status',
+      'git merge --abort',
+      'git status',
+    ],
+  },
+
+  'ch20.m4': {
+    label: 'practice: the paint color feud',
+    gitSeed: {
+      dir: 'tavern',
+      commits: [
+        { msg: 'Tavern palette', files: { 'paint.txt': 'walls: harbor gray\n' } },
+        { msg: 'Main tweak: warmer gray', files: { 'paint.txt': 'walls: warmer harbor gray\n' } },
+      ],
+      branches: [
+        { name: 'painter-a', at: 0, commits: [{ msg: 'Painter A: go teal', files: { 'paint.txt': 'walls: storm teal\n' } }] },
+        { name: 'painter-b', at: 0, commits: [{ msg: 'Painter B: go rust', files: { 'paint.txt': 'walls: sunset rust\n' } }] },
+      ],
+      mergeConflict: { branch: 'painter-b' },
+    },
+    goal: {
+      text: 'paint.txt contains teal AND rust, no markers, merge committed, tree clean.',
+      check: all(
+        { kind: 'fileContains', path: '/home/tako/tavern/paint.txt', pattern: 'teal' },
+        { kind: 'fileContains', path: '/home/tako/tavern/paint.txt', pattern: 'rust' },
+        { kind: 'fileNotContains', path: '/home/tako/tavern/paint.txt', pattern: '<<<<<<<|>>>>>>>' },
+        { kind: 'gitCommitHas', msgPattern: 'Merge' },
+        { kind: 'gitClean' },
+      ),
+      hints: {
+        idea: 'Keep both colors: one line each, markers gone.',
+        tool: 'echo the combined file, git add paint.txt, git commit -m.',
+        example: 'echo -e "walls: storm teal\ndoors: sunset rust" > paint.txt',
+        solution: 'echo -e "walls: storm teal\ndoors: sunset rust" > paint.txt  →  git add paint.txt  →  git commit -m "Merge both painters"',
+      },
+    },
+    solution: [
+      'cd tavern',
+      'echo "walls: storm teal\ndoors: sunset rust" > paint.txt',
+      'git add paint.txt',
+      'git commit -m "Merge both painters"',
+    ],
+  },
+
+  // ---- ch21 Undo & Rescue --------------------------------------------------
+
+  'ch21.m1': {
+    label: 'practice: amend the missing compass',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } },
+        { msg: 'Hour 2: fog (compass forgoten)', files: { 'watch.log': 'hour 1: quiet\nhour 2: fog\n' } },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, write the forgotten compass reading:',
+        cmd: 'cd ship-log   then   echo "compass: pointing mostly seaward" > compass.txt',
+        teach: 'The file the last commit SHOULD have carried.',
+        expect: '(quiet)',
+        check: { kind: 'fileContains', path: '/home/tako/ship-log/compass.txt', pattern: 'compass' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Basket it and amend the newest commit (fixed message included):',
+        cmd: 'git add compass.txt   then   git commit --amend -m "Hour 2: fog, compass noted"',
+        teach: '--amend swaps the newest commit: new files, fixed message.',
+        expect: '[main xxxx] Hour 2: fog, compass noted',
+        check: all(
+          { kind: 'gitCommitHas', msgPattern: 'compass noted', file: 'compass.txt' },
+          { kind: 'gitCommitCount', min: 2 },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'echo "compass: pointing mostly seaward" > compass.txt',
+      'git add compass.txt',
+      'git commit --amend -m "Hour 2: fog, compass noted"',
+    ],
+  },
+
+  'ch21.m2': {
+    label: 'practice: uncommit the hasty hour',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Hour 1: quiet', files: { 'watch.log': 'hour 1: quiet\n' } },
+        { msg: 'Hour 2: calm', files: { 'watch.log': 'hour 1: quiet\nhour 2: calm\n' } },
+        { msg: 'Hour 3: hasty notes', files: { 'watch.log': 'hour 1: quiet\nhour 2: calm\nhour 3: half-thoughts\n' } },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, soft-rewind one commit:',
+        cmd: 'cd ship-log   then   git reset --soft HEAD~1',
+        teach: '--soft un-makes the snapshot; its changes wait in the basket.',
+        expect: '(quiet)',
+        check: all(
+          { kind: 'gitCommitCount', min: 2 },
+          { kind: 'gitStagedHas', file: 'watch.log' },
+        ),
+      }),
+      g({
+        id: 'p2',
+        text: 'Unstage it too (the edit stays on disk):',
+        cmd: 'git restore --staged watch.log   then   git status',
+        teach: 'restore --staged empties the basket; --mixed reset would do the same.',
+        expect: 'Changes not staged for commit',
+        check: { kind: 'outputMatches', pattern: 'Changes not staged for commit' },
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'git reset --soft HEAD~1',
+      'git restore --staged watch.log',
+      'git status',
+    ],
+  },
+
+  'ch21.m3': {
+    label: 'practice: hard-reset the cursed hour',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Hour 1: quiet', files: { 'watch.log': 'hour 1: quiet\n' } },
+        { msg: 'Hour 2: calm', files: { 'watch.log': 'hour 1: quiet\nhour 2: calm\n' } },
+        {
+          msg: 'Hour 3: cursed experiments',
+          files: { 'watch.log': 'hour 1: quiet\nhour 2: calm\nhour 3: DO NOT KEEP\n', 'cursed.md': 'summoning the kraken (draft)\n' },
+        },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, inspect the cursed commit:',
+        cmd: 'cd ship-log   then   git show HEAD --stat',
+        teach: 'cursed.md and a polluted log. --hard can make it never-was.',
+        expect: 'cursed.md in the summary',
+        check: { kind: 'outputMatches', pattern: 'cursed.md' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Hard-reset back one commit:',
+        cmd: 'git reset --hard HEAD~1',
+        teach: '--hard moves the branch AND rewrites the folder. Destructive by design.',
+        expect: 'HEAD is now at xxxx Hour 2: calm',
+        check: all(
+          { kind: 'fileMissing', path: '/home/tako/ship-log/cursed.md' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'git show HEAD --stat',
+      'git reset --hard HEAD~1',
+    ],
+  },
+
+  'ch21.m4': {
+    label: 'practice: rescue the lost lantern',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Hour 1: quiet', files: { 'watch.log': 'hour 1: quiet\n' } },
+        { msg: 'Hour 2: the lantern found', files: { 'watch.log': 'hour 1: quiet\nhour 2: found the lantern\n', 'lantern.txt': 'one (1) lantern, glowing\n' } },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, toss the lantern away in pretend-panic:',
+        cmd: 'cd ship-log   then   git reset --hard HEAD~1',
+        teach: 'lantern.txt leaves the disk. The reflog remembers where HEAD stood.',
+        expect: 'HEAD is now at xxxx Hour 1: quiet',
+        check: { kind: 'fileMissing', path: '/home/tako/ship-log/lantern.txt' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Read the flight recorder:',
+        cmd: 'git reflog',
+        teach: 'Top line: your reset. Under it: the lantern\u2019s address.',
+        expect: 'reset: moving to HEAD~1 on top',
+        check: { kind: 'outputMatches', pattern: 'reset: moving to' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Reel it back:',
+        cmd: 'git reset --hard HEAD@{1}',
+        teach: 'HEAD@{1} = where HEAD stood one move ago. Resetting there un-does the reset.',
+        expect: 'HEAD is now at xxxx Hour 2: the lantern found',
+        check: all(
+          { kind: 'fileExists', path: '/home/tako/ship-log/lantern.txt', fileKind: 'file' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'git reset --hard HEAD~1',
+      'git reflog',
+      'git reset --hard HEAD@{1}',
+    ],
+  },
+
+  'ch21.m5': {
+    label: 'practice: the intern strikes again',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [
+        { msg: 'Hour 1: quiet', files: { 'watch.log': 'hour 1: quiet\n' } },
+        { msg: 'Hour 2: calm', files: { 'watch.log': 'hour 1: quiet\nhour 2: calm\n' } },
+        { msg: 'Hour 3: the stowaway', files: { 'watch.log': 'hour 1: quiet\nhour 2: calm\nhour 3: found a stowaway (a crab)\n' } },
+        {
+          msg: 'Hour 4: the crab is crew now',
+          files: { 'watch.log': 'hour 1: quiet\nhour 2: calm\nhour 3: found a stowaway (a crab)\nhour 4: the crab is named Anchor\n', 'anchor.txt': 'Anchor the crab: boatswain\n' },
+        },
+      ],
+      startAt: 1,
+    },
+    goal: {
+      text: 'watch.log holds hour 4 (Anchor), history has at least 4 commits, tree clean.',
+      check: all(
+        { kind: 'fileContains', path: '/home/tako/ship-log/watch.log', pattern: 'Anchor' },
+        { kind: 'fileContains', path: '/home/tako/ship-log/watch.log', pattern: 'stowaway' },
+        { kind: 'gitCommitCount', min: 4 },
+        { kind: 'gitClean' },
+      ),
+      hints: {
+        idea: 'The branch sits on Hour 2; hours 3-4 hang in the reflog.',
+        tool: 'git reflog to look, git reset --hard HEAD@{n} to return.',
+        example: 'HEAD@{1} is one move back from now.',
+        solution: 'git reflog  →  git reset --hard HEAD@{1}',
+      },
+    },
+    solution: [
+      'cd ship-log',
+      'git reflog',
+      'git reset --hard HEAD@{1}',
+    ],
+  },
+
+  // ---- ch22 Remotes & GitHub --------------------------------------------------
+
+  'ch22.m1': {
+    label: 'practice: make a home for the galley book',
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Sign in:',
+        cmd: 'gh auth login',
+        teach: 'The one-time handshake with the simulated github.',
+        expect: '✓ Logged in as tako',
+        check: { kind: 'ghAuth' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Create the remote home:',
+        cmd: 'gh repo create galley-book --public',
+        teach: 'An empty destination under your account.',
+        expect: '✓ Created repository tako/galley-book on github.com',
+        check: { kind: 'outputMatches', pattern: 'Created repository tako/galley-book' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Verify it is empty:',
+        cmd: 'gh repo view tako/galley-book',
+        teach: 'commits on github: 0 — an empty building, ready for a push.',
+        expect: 'commits on github: 0',
+        check: { kind: 'outputMatches', pattern: 'commits on github: 0' },
+      }),
+    ],
+    solution: ['gh auth login', 'gh repo create galley-book --public', 'gh repo view tako/galley-book'],
+  },
+
+  'ch22.m2': {
+    label: 'practice: first push of the galley book',
+    gitSeed: {
+      dir: 'galley-book',
+      githubRepos: [{ url: 'https://github.com/tako/galley-book.git', commits: [] }],
+      commits: [
+        { msg: 'Soups of the fleet', files: { 'soups.md': 'monday: chowder\ntuesday: kelp\n' } },
+        { msg: 'Add the storm stew', files: { 'soups.md': 'monday: chowder\ntuesday: kelp\nstorm stew: everything\n' } },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'In the repo: sign in, add the remote address:',
+        cmd: 'cd galley-book   then   gh auth login   then   git remote add origin https://github.com/tako/galley-book.git',
+        teach: 'origin is the nickname; the URL is the destination.',
+        expect: '(quiet)',
+        check: { kind: 'gitRemoteIs', url: 'https://github.com/tako/galley-book.git' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Push with -u once:',
+        cmd: 'git push -u origin main',
+        teach: '-u pins main to origin/main; bare git push works forever after.',
+        expect: '* [new branch]      main -> main',
+        check: { kind: 'gitPushed' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Status proves the handshake:',
+        cmd: 'git status',
+        teach: 'up to date with origin/main — local and cloud agree.',
+        expect: "up to date with 'origin/main'",
+        check: { kind: 'outputMatches', pattern: "up to date with 'origin/main'" },
+      }),
+    ],
+    solution: [
+      'cd galley-book',
+      'gh auth login',
+      'git remote add origin https://github.com/tako/galley-book.git',
+      'git push -u origin main',
+      'git status',
+    ],
+  },
+
+  'ch22.m3': {
+    label: 'practice: clone the tide charts',
+    gitSeed: {
+      githubRepos: [
+        {
+          url: 'https://github.com/harbor-masters/tide-charts.git',
+          commits: [
+            { msg: 'Spring tides', files: { 'tides.txt': 'high: dawn\nlow: dusk\n' } },
+            { msg: 'Neap notes', files: { 'tides.txt': 'high: dawn\nlow: dusk\nneap: mild\n' } },
+          ],
+        },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Clone the charts:',
+        cmd: 'git clone https://github.com/harbor-masters/tide-charts.git',
+        teach: 'Whole history + origin wiring in one command.',
+        expect: "Cloning into 'tide-charts'...",
+        check: { kind: 'fileExists', path: '/home/tako/tide-charts/tides.txt', fileKind: 'file' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Inside: read history and the address book:',
+        cmd: 'cd tide-charts   then   git log --oneline   then   git remote -v',
+        teach: 'Clone brings commits, branches, and origin pre-wired.',
+        expect: 'two entries · origin points at harbor-masters',
+        check: all(
+          { kind: 'outputMatches', pattern: 'Neap notes' },
+          { kind: 'gitRemoteIs', url: 'https://github.com/harbor-masters/tide-charts.git' },
+        ),
+      }),
+    ],
+    solution: [
+      'git clone https://github.com/harbor-masters/tide-charts.git',
+      'cd tide-charts',
+      'git log --oneline',
+      'git remote -v',
+    ],
+  },
+
+  'ch22.m4': {
+    label: 'practice: pull the harbor master\u2019s news',
+    gitSeed: {
+      dir: 'harbor-log',
+      commits: [{ msg: 'Dock log opens', files: { 'docks.txt': 'pier 1: free\n' } }],
+      remotes: [
+        {
+          name: 'origin',
+          url: 'https://github.com/tako/harbor-log.git',
+          ahead: [{ msg: 'harbor master: pier 2 opens', files: { 'docks.txt': 'pier 1: free\npier 2: open\n' } }],
+        },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Status first (stale!), then fetch the news:',
+        cmd: 'cd harbor-log   then   git status   then   git fetch',
+        teach: 'Before fetch the line says "up to date" — stale. Fetch refreshes origin/main.',
+        expect: 'up to date... then an origin/main update line',
+        check: { kind: 'cmdRan', pattern: '^git fetch( +\\S+)?$' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Now status admits it, and pull applies it:',
+        cmd: 'git status   then   git pull',
+        teach: 'Fetch made the "behind" line honest; pull fast-forwards onto it.',
+        expect: 'behind by 1... then Fast-forward',
+        check: all(
+          { kind: 'fileContains', path: '/home/tako/harbor-log/docks.txt', pattern: 'pier 2' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd harbor-log',
+      'git status',
+      'git fetch',
+      'git status',
+      'git pull',
+    ],
+  },
+
+  'ch22.m5': {
+    label: 'practice: the rejected mooring log',
+    gitSeed: {
+      dir: 'harbor-log',
+      commits: [{ msg: 'Dock log opens', files: { 'docks.txt': 'pier 1: free\n' } }],
+      remotes: [
+        {
+          name: 'origin',
+          url: 'https://github.com/tako/harbor-log.git',
+          ahead: [{ msg: 'harbor master: pier 2 opens', files: { 'docks.txt': 'pier 1: free\npier 2: open\n' } }],
+        },
+      ],
+    },
+    goal: {
+      text: 'github’s main holds the pier-2 news AND your own mooring entry; main pushed and clean.',
+      check: all(
+        { kind: 'gitPushed' },
+        { kind: 'gitCommitHas', msgPattern: 'pier 2' },
+        { kind: 'gitCommitCount', min: 3 },
+        { kind: 'gitClean' },
+      ),
+      hints: {
+        idea: 'Your commit and the master’s are both "only here". Rebase yours on top, then push.',
+        tool: 'git pull --rebase, git push.',
+        example: 'echo "pier 3: moored the dinghy" > mooring.md → add → commit → push (rejected) → pull --rebase → push.',
+        solution: 'gh auth login  →  echo "pier 3: moored the dinghy" > mooring.md  →  git add mooring.md  →  git commit -m "Log the mooring"  →  git push  →  git pull --rebase  →  git push',
+      },
+    },
+    solution: [
+      'cd harbor-log',
+      'gh auth login',
+      'echo "pier 3: moored the dinghy" > mooring.md',
+      'git add mooring.md',
+      'git commit -m "Log the mooring"',
+      'git push',
+      'git pull --rebase',
+      'git push',
+    ],
+  },
+
+  // ---- ch23 Working With Others --------------------------------------------------
+
+  'ch23.m1': {
+    label: 'practice: the flagship branch dance',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } }],
+      remotes: [{ name: 'origin', url: 'https://github.com/tako/ship-log.git' }],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'In the repo: sign in, branch, build, commit:',
+        cmd: 'cd ship-log   then   gh auth login   then   git switch -c feature/flagship',
+        teach: 'A named feature branch keeps main clean.',
+        expect: "Switched to a new branch 'feature/flagship'",
+        check: { kind: 'gitBranchIs', branch: 'feature/flagship' },
+      }),
+      g({
+        id: 'p2',
+        text: 'Build the feature:',
+        cmd: 'echo "flagship: The Patience, 40 cannons of politeness" > flagship.md   then   git add flagship.md   then   git commit -m "Draft the flagship"',
+        teach: 'Work stacks on the branch.',
+        expect: '[feature/flagship xxxx] Draft the flagship',
+        check: { kind: 'gitCommitHas', msgPattern: 'flagship' },
+      }),
+      g({
+        id: 'p3',
+        text: 'Publish the branch:',
+        cmd: 'git push -u origin feature/flagship',
+        teach: 'Push the BRANCH; main stays untouched on github.',
+        expect: '* [new branch]      feature/flagship -> feature/flagship',
+        check: { kind: 'gitPushed', branch: 'feature/flagship' },
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'gh auth login',
+      'git switch -c feature/flagship',
+      'echo "flagship: The Patience, 40 cannons of politeness" > flagship.md',
+      'git add flagship.md',
+      'git commit -m "Draft the flagship"',
+      'git push -u origin feature/flagship',
+    ],
+  },
+
+  'ch23.m2': {
+    label: 'practice: open the flagship PR',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } }],
+      branches: [
+        {
+          name: 'feature/flagship',
+          commits: [{ msg: 'Draft the flagship', files: { 'watch.log': 'hour 1: quiet\n', 'flagship.md': 'The Patience, 40 cannons of politeness\n' } }],
+        },
+      ],
+      remotes: [
+        { name: 'origin', url: 'https://github.com/tako/ship-log.git', pushedBranches: ['feature/flagship'] },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Stand on the branch (already pushed), then propose it:',
+        cmd: 'cd ship-log   then   gh auth login   then   git switch feature/flagship   then   gh pr create --title "Add the flagship" --body "40 cannons, zero aggression"',
+        teach: 'gh pr create proposes the CURRENT branch against main.',
+        expect: 'a pull/1 link',
+        check: { kind: 'ghPr', state: 'open', titlePattern: 'flagship' },
+      }),
+      g({
+        id: 'p2',
+        text: 'View it, then list the queue:',
+        cmd: 'gh pr view   then   gh pr list',
+        teach: 'Review your own proposal; list the team\u2019s queue.',
+        expect: 'state: open · #1 in the list',
+        check: { kind: 'outputMatches', pattern: '#1' },
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'gh auth login',
+      'git switch feature/flagship',
+      'gh pr create --title "Add the flagship" --body "40 cannons, zero aggression"',
+      'gh pr view',
+      'gh pr list',
+    ],
+  },
+
+  'ch23.m3': {
+    label: 'practice: merge the flagship PR',
+    gitSeed: {
+      dir: 'ship-log',
+      commits: [{ msg: 'Watch begins', files: { 'watch.log': 'hour 1: quiet\n' } }],
+      branches: [
+        {
+          name: 'feature/flagship',
+          commits: [{ msg: 'Draft the flagship', files: { 'watch.log': 'hour 1: quiet\n', 'flagship.md': 'The Patience, 40 cannons of politeness\n' } }],
+        },
+      ],
+      remotes: [
+        {
+          name: 'origin',
+          url: 'https://github.com/tako/ship-log.git',
+          pushedBranches: ['feature/flagship'],
+          prs: [{ title: 'Add the flagship', body: '40 cannons, zero aggression', head: 'feature/flagship' }],
+        },
+      ],
+    },
+    steps: [
+      g({
+        id: 'p1',
+        text: 'Aboard, sign in, merge PR #1 on github:',
+        cmd: 'cd ship-log   then   gh auth login   then   gh pr merge 1',
+        teach: 'The merge happens on the SERVER; local main is still behind.',
+        expect: '✓ Merged pull request #1',
+        check: { kind: 'ghPr', state: 'merged', number: 1 },
+      }),
+      g({
+        id: 'p2',
+        text: 'Sync main down:',
+        cmd: 'git switch main   then   git pull',
+        teach: 'Strictly behind → fast-forward. flagship.md arrives.',
+        expect: 'Fast-forward',
+        check: all(
+          { kind: 'fileExists', path: '/home/tako/ship-log/flagship.md', fileKind: 'file' },
+          { kind: 'gitClean' },
+        ),
+      }),
+    ],
+    solution: [
+      'cd ship-log',
+      'gh auth login',
+      'gh pr merge 1',
+      'git switch main',
+      'git pull',
+    ],
+  },
+
+  'ch23.m4': {
+    label: 'practice: overnight at the harbor',
+    gitSeed: {
+      dir: 'harbor-log',
+      commits: [{ msg: 'Dock log opens', files: { 'docks.txt': 'pier 1: free\n' } }],
+      remotes: [
+        {
+          name: 'origin',
+          url: 'https://github.com/tako/harbor-log.git',
+          ahead: [{ msg: 'harbor master: pier 2 opens', files: { 'docks.txt': 'pier 1: free\npier 2: open\n' } }],
+        },
+      ],
+    },
+    goal: {
+      text: 'github’s main holds the pier-2 news AND your own commit; main pushed, clean.',
+      check: all(
+        { kind: 'gitPushed' },
+        { kind: 'gitCommitHas', msgPattern: 'pier 2' },
+        { kind: 'gitCommitCount', min: 3 },
+        { kind: 'gitClean' },
+      ),
+      hints: {
+        idea: 'Commit your own work first, reconcile with the teammate (rebase), push once.',
+        tool: 'pull --rebase then push — the overnight cure.',
+        example: 'echo "tide note: high at dusk" > tides.md → add → commit → pull --rebase → push.',
+        solution: 'gh auth login  →  echo "tide note: high at dusk" > tides.md  →  git add tides.md  →  git commit -m "Note the tides"  →  git pull --rebase  →  git push',
+      },
+    },
+    solution: [
+      'cd harbor-log',
+      'gh auth login',
+      'echo "tide note: high at dusk" > tides.md',
+      'git add tides.md',
+      'git commit -m "Note the tides"',
+      'git pull --rebase',
+      'git push',
+    ],
+  },
+
+  // ---- ch24 Ship the Lighthouse --------------------------------------------------
+
+  'ch24.m1': {
+    label: 'practice: the bell tower mini-release',
+    gitSeed: {
+      dir: 'belltower',
+      commits: [
+        {
+          msg: 'Bell tower skeleton',
+          files: { 'bell.txt': 'rope: frayed\nREADME.md: rings at noon\n', 'logs/bell.log': 'squeak\n' },
+        },
+      ],
+      remotes: [{ name: 'origin', url: 'https://github.com/tako/belltower.git' }],
+    },
+    goal: {
+      text: 'On main: the bell rope is NEW, .gitignore exists in history, PR merged, main pushed and clean, tagged bell-v1.',
+      check: all(
+        { kind: 'gitBranchIs', branch: 'main' },
+        { kind: 'fileContains', path: '/home/tako/belltower/bell.txt', pattern: 'new rope' },
+        { kind: 'fileNotContains', path: '/home/tako/belltower/bell.txt', pattern: 'frayed' },
+        { kind: 'fileExists', path: '/home/tako/belltower/.gitignore', fileKind: 'file' },
+        { kind: 'gitCommitHas', msgPattern: 'rope' },
+        { kind: 'gitCommitHas', file: '.gitignore' },
+        { kind: 'ghPr', state: 'merged', repo: 'tako/belltower' },
+        { kind: 'gitPushed' },
+        { kind: 'gitTagIs', tag: 'bell-v1' },
+        { kind: 'gitClean' },
+      ),
+      hints: {
+        idea: 'A dress rehearsal for the boss: same dance, smaller tower.',
+        tool: 'branch → two commits (rope fix, ignore file) → push → PR → merge → pull → tag.',
+        example: 'echo "rope: new rope, tarred" > bell.txt is the fix.',
+        solution: 'gh auth login  →  git switch -c fix/rope  →  echo "rope: new rope, tarred" > bell.txt  →  git add bell.txt  →  git commit -m "Replace the bell rope"  →  echo "logs/" > .gitignore  →  git add .gitignore  →  git commit -m "Ignore the bell logs"  →  git push -u origin fix/rope  →  gh pr create --title "New rope" --body "rings true"  →  gh pr merge 1  →  git switch main  →  git pull  →  git tag bell-v1',
+      },
+    },
+    solution: [
+      'cd belltower',
+      'gh auth login',
+      'git switch -c fix/rope',
+      'echo "rope: new rope, tarred" > bell.txt',
+      'git add bell.txt',
+      'git commit -m "Replace the bell rope"',
+      'echo "logs/" > .gitignore',
+      'git add .gitignore',
+      'git commit -m "Ignore the bell logs"',
+      'git push -u origin fix/rope',
+      'gh pr create --title "New rope" --body "rings true"',
+      'gh pr merge 1',
+      'git switch main',
+      'git pull',
+      'git tag bell-v1',
+    ],
+  },
 }

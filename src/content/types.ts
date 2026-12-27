@@ -41,6 +41,16 @@ export type Check =
   | { kind: 'serviceActive'; name: string; active: boolean }
   | { kind: 'cronHas'; pattern: string }
   | { kind: 'distinctCmds'; min: number }
+  | { kind: 'gitBranchIs'; branch: string; path?: string }
+  | { kind: 'gitCommitCount'; min: number; branch?: string; path?: string }
+  | { kind: 'gitClean'; path?: string }
+  | { kind: 'gitStagedHas'; file: string; path?: string }
+  | { kind: 'gitCommitHas'; msgPattern?: string; file?: string; path?: string }
+  | { kind: 'gitRemoteIs'; url: string; name?: string; path?: string }
+  | { kind: 'gitPushed'; branch?: string; name?: string; path?: string }
+  | { kind: 'gitTagIs'; tag: string; path?: string }
+  | { kind: 'ghAuth' }
+  | { kind: 'ghPr'; state: 'open' | 'merged'; titlePattern?: string; number?: number; repo?: string }
   | { kind: 'outputMatches'; pattern: string }
   | { kind: 'exitCodeIs'; code: number }
   | { kind: 'allOf'; checks: Check[] }
@@ -105,6 +115,50 @@ export interface Goal {
 }
 
 /**
+ * A git repository description a mission can seed (Git & GitHub course):
+ * a linear history on the default branch, optional extra branches and tags,
+ * and optional github remotes whose history may run AHEAD of the local clone
+ * (the pull/push-rejected lessons).
+ */
+export interface GitSeedCommit {
+  msg: string
+  files?: Record<string, string>
+  delete?: string[]
+}
+
+export interface GitSeedSpec {
+  /** repo root: ~-relative ('ship-log') or absolute. Omit it when the mission
+   *  only needs remote githubRepos (the clone lessons start with no local repo) */
+  dir?: string
+  defaultBranch?: string
+  author?: string
+  commits?: GitSeedCommit[]
+  branches?: { name: string; from?: string; at?: number; commits?: GitSeedCommit[] }[]
+  tags?: { name: string; at?: number }[]
+  /** the repo wakes up ALREADY mid-conflict, merging this branch in */
+  mergeConflict?: { branch: string }
+  /** HEAD parked at this (0-based, oldest-first) commit — later ones remain
+   *  reflog-recoverable orphans (the rescue lessons) */
+  startAt?: number
+  remotes?: {
+    name: string
+    url: string
+    /** commits that exist ONLY on the remote (local repo is behind) */
+    ahead?: GitSeedCommit[]
+    /** local branches already mirrored on the remote (pushed in a past mission) */
+    pushedBranches?: string[]
+    /** pull requests that already exist on github (a past mission opened them) */
+    prs?: { title: string; body?: string; head: string; base?: string }[]
+  }[]
+  /** standalone repositories on the simulated github (clone lessons) */
+  githubRepos?: {
+    url: string
+    defaultBranch?: string
+    commits: GitSeedCommit[]
+  }[]
+}
+
+/**
  * A fresh exercise set served by "🔁 Need more practice". Anything omitted
  * falls back to the lesson version — a practice set swaps the seed data AND
  * the steps/goal so the learner solves NEW exercises, not the same ones.
@@ -130,6 +184,8 @@ export interface MissionPractice {
   goal?: Goal
   /** replacement df -h sizes (defaults to the lesson's) */
   disk?: MissionDisk
+  /** replacement git repository seed (Git & GitHub course) */
+  gitSeed?: GitSeedSpec
   /** golden path that completes this set (drives the robot test) */
   solution: string[]
 }
@@ -156,6 +212,8 @@ export interface Mission {
   /** df -h sizes for this mission (scenarios where the story names a disk
    *  state — "the island is nearly full"); lesson value unless practiced over */
   disk?: MissionDisk
+  /** a pre-built git repository the mission starts in (Git & GitHub course) */
+  gitSeed?: GitSeedSpec
   /** guided missions use steps; puzzle/scenario use goal */
   steps?: Step[]
   goal?: Goal

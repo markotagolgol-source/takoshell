@@ -5,6 +5,7 @@
 
 import { basename, joinPath, normalize, permOf } from '../engine/fs'
 import { ShellSession, CommandEvent } from '../engine/shell'
+import { GhRepo, GitRepo, headHash, historyOf, isClean, repoFor, statusOf } from '../engine/gitcore'
 import { Check } from '../content/types'
 
 export interface CheckCtx {
@@ -22,6 +23,11 @@ function fileCheck(sess: ShellSession, path: string, user: string) {
   const abs = resolvePath(sess, path)
   const node = sess.fs.tryGet(abs, user)
   return { abs, node }
+}
+
+/** The git repo a check talks about: an explicit path, else the cwd's repo. */
+function gitRepo(sess: ShellSession, path?: string): GitRepo | null {
+  return repoFor(sess.repos, path ? resolvePath(sess, path) : sess.cwd)
 }
 
 export function evalCheck(check: Check, ctx: CheckCtx): boolean {
@@ -120,6 +126,68 @@ export function evalCheck(check: Check, ctx: CheckCtx): boolean {
           .filter((w) => w),
       )
       return firsts.size >= check.min
+    }
+    case 'gitBranchIs': {
+      const repo = gitRepo(sess, check.path)
+      return !!repo && !repo.detached && repo.headBranch === check.branch
+    }
+    case 'gitCommitCount': {
+      const repo = gitRepo(sess, check.path)
+      if (!repo) return false
+      const tip = check.branch ? repo.branches[check.branch] : headHash(repo)
+      return historyOf(repo, tip ?? null).length >= check.min
+    }
+    case 'gitClean': {
+      const repo = gitRepo(sess, check.path)
+      if (!repo) return false
+      return isClean(statusOf(repo, sess.fs))
+    }
+    case 'gitStagedHas': {
+      const repo = gitRepo(sess, check.path)
+      return !!repo && repo.index[check.file] !== undefined
+    }
+    case 'gitCommitHas': {
+      const repo = gitRepo(sess, check.path)
+      if (!repo) return false
+      return historyOf(repo, headHash(repo)).some((c) => {
+        if (check.msgPattern && !new RegExp(check.msgPattern).test(c.message)) return false
+        if (check.file && !(check.file in c.tree)) return false
+        return true
+      })
+    }
+    case 'gitRemoteIs': {
+      const repo = gitRepo(sess, check.path)
+      const name = check.name ?? 'origin'
+      return !!repo && repo.remoteUrls[name] === check.url
+    }
+    case 'gitPushed': {
+      const repo = gitRepo(sess, check.path)
+      if (!repo) return false
+      const name = check.name ?? 'origin'
+      const branch = check.branch ?? repo.headBranch
+      const remoteTip = repo.remotes[name]?.[branch]
+      return !!remoteTip && remoteTip === repo.branches[branch]
+    }
+    case 'gitTagIs': {
+      const repo = gitRepo(sess, check.path)
+      return !!repo && repo.tags[check.tag] !== undefined
+    }
+    case 'ghAuth':
+      return sess.ghAuthed
+    case 'ghPr': {
+      const repos: Record<string, GhRepo> = sess.github
+      const candidates = check.repo ? [repos[check.repo]] : Object.values(repos)
+      for (const gh of candidates) {
+        if (!gh) continue
+        const match = gh.prs.find((p) => {
+          if (p.state !== check.state) return false
+          if (check.number !== undefined && p.number !== check.number) return false
+          if (check.titlePattern && !new RegExp(check.titlePattern).test(p.title)) return false
+          return true
+        })
+        if (match) return true
+      }
+      return false
     }
     case 'outputMatches': {
       // match against stdout AND stderr (some lessons intentionally show errors,

@@ -679,4 +679,41 @@ export const MAN_PAGES: Record<string, ManPage> = {
       ['echo "10.0.0.21 dock" | sudo tee -a /etc/hosts', 'add a hosts line as root'],
     ],
   },
+  git: {
+    name: 'git — the time machine for your files',
+    synopsis: 'git <subcommand> [args]',
+    description: [
+      'git records snapshots (commits) of a folder so you can look back,',
+      'branch into parallel timelines, merge them, and never lose work again.',
+      'The island supports: init status add commit log diff show branch',
+      'switch checkout merge restore reset revert reflog tag stash rm mv',
+      'remote push fetch pull clone config.',
+    ],
+    examples: [
+      ['git init', 'start tracking this folder'],
+      ['git add notes.txt', 'stage a file for the next commit'],
+      ['git commit -m "add notes"', 'record the staged snapshot'],
+      ['git log --oneline', 'history, one line per commit'],
+      ['git switch -c feature', 'branch into a parallel timeline'],
+      ['git merge feature', 'join that timeline back in'],
+      ['git push origin main', 'send your work to github'],
+    ],
+    note: 'A commit WITHOUT -m would open an editor on a real machine; this island keeps it to -m.',
+  },
+  gh: {
+    name: 'gh — the official GitHub CLI',
+    synopsis: 'gh <subcommand> [args]',
+    description: [
+      'Talks to github.com from the terminal: sign in, create repositories,',
+      'open and merge pull requests — no browser needed.',
+    ],
+    examples: [
+      ['gh auth login', 'sign in (the island skips the browser dance)'],
+      ['gh repo create reef-recipes', 'create a repository under your account'],
+      ['gh pr create --title "Add rigging" --body "it holds"', 'open a pull request'],
+      ['gh pr list', 'show open pull requests'],
+      ['gh pr merge 1', 'merge pull request #1'],
+    ],
+    note: 'On the island github.com is a friendly simulator: same commands, same flow, zero sign-up.',
+  },
 }
