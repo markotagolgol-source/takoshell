@@ -406,6 +406,40 @@ pre.solution {
   transform: translateY(-1px);
 }
 
+/* start-this-course-over: quiet link-style under the Start/Continue button,
+   louder only after the first tap (the inline confirm below) */
+.course-reset {
+  margin-top: 8px;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--dim);
+  font-family: inherit;
+  font-size: 12px;
+  padding: 4px 0;
+  cursor: pointer;
+  text-align: center;
+  transition: color 0.12s ease;
+}
+
+.course-reset:hover {
+  color: var(--bad);
+}
+
+.course-reset-confirm {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.course-reset-confirm > div {
+  display: flex;
+  gap: 8px;
+}
+
 .course-nav-hint {
   font-size: 12px;
   margin-top: 2px;
