@@ -9,6 +9,13 @@ missions, earn XP, keep a streak. No account, no install, no paywall.
 works on Windows, macOS, Linux, and phones. Nothing to install; the whole Linux
 is simulated in the page.
 
+> ### 🚧 Bear with me — TakoShell is a work in progress
+>
+> This island is hand-made and young: it's **buggy**, it's **not perfect**, and not
+> everything is in yet — some missions, prompts and polish are still missing (you'll
+> spot 🌫️ *coming soon* nodes on the map). If something feels off or breaks, that's
+> the project, not you. Bear with me — it grows one commit at a time. 🙂
+
 > Status: **three courses shipped** — 24 chapters, 102 missions, all playable:
 >
 > 🐧 **Linux Basics** (8 chapters, 35 missions): First Contact → Files & Finds → Pipes & Greps →
@@ -32,8 +39,9 @@ is simulated in the page.
 > dance, tag included).
 >
 > The courses are independent: pick any of the three from the left sidebar and
-> start at its very first step. Chapters unlock in sequence within a course,
-> and each course teaches every tool it uses — no cross-course prerequisites.
+> the map focuses that course's chapters only (click the card again or
+> **Show all courses** to see everything). Chapters unlock in sequence within a
+> course, and each course teaches every tool it uses — no cross-course prerequisites.
 > github.com on the island is a friendly simulator: the commands and flow are
 > the real ones (gh auth login, push, pull requests), nobody needs a password,
 > and nothing leaves your browser.
