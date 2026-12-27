@@ -146,6 +146,15 @@ export class InteractiveShell {
     else if (this.app) this.emit(this.app.render())
   }
 
+  /**
+   * True when Enter would do nothing but re-prompt: nothing typed, no pending
+   * continuation (unclosed quote), no command executing, no full-screen app
+   * open. The mission UI borrows that bare Enter as "continue to next step".
+   */
+  get atIdlePrompt(): boolean {
+    return this.buf.trim() === '' && this.pending === '' && this.mode === 'line' && !this.app && !this.executing
+  }
+
   private showPrompt() {
     this.lastPrompt = this.buildPrompt()
     this.emit(this.lastPrompt)

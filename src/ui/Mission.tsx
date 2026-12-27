@@ -222,6 +222,31 @@ export function MissionScreen({
   // the newest readable step: the live one, or the last step after completion
   const maxView = Math.max(0, Math.min(stepsDone, totalSteps - 1))
 
+  // Enter at an idle prompt is the keyboard twin of the "Continue to step N →"
+  // button: finish a step, tap Enter on the empty line, the quest log advances.
+  // Only fires when the terminal itself has focus and nothing is typed, so a
+  // real command's Enter still just runs the command, and buttons elsewhere
+  // keep their native Enter.
+  const continueAvailRef = useRef(false)
+  continueAvailRef.current = !!eff.steps && viewStep < maxView
+  const maxViewRef = useRef(maxView)
+  maxViewRef.current = maxView
+  useEffect(() => {
+    if (!interactive) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter') return
+      const el = document.activeElement as HTMLElement | null
+      if (!el?.classList?.contains('xterm-helper-textarea')) return
+      if (!continueAvailRef.current || !interactive.atIdlePrompt) return
+      e.preventDefault()
+      e.stopPropagation()
+      setViewStep((v) => Math.min(maxViewRef.current, v + 1))
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interactive])
+
   return (
     <div className="mission-screen">
       <header className="topbar mission-topbar">

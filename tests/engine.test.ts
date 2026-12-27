@@ -745,3 +745,31 @@ describe('the boot banner box draws straight (regression: corners drifted)', () 
     expect(box[2].endsWith('┘')).toBe(true)
   })
 })
+
+describe('atIdlePrompt — the bare-Enter signal the mission UI borrows', () => {
+  function shell(): InteractiveShell {
+    const sh = new InteractiveShell(new ShellSession(baseFs()))
+    sh.attach(() => {})
+    return sh
+  }
+
+  it('is true on a fresh prompt and after submitting an empty line', () => {
+    const sh = shell()
+    expect(sh.atIdlePrompt).toBe(true)
+    sh.feed('\r') // bare Enter: re-prompts, stays idle
+    expect(sh.atIdlePrompt).toBe(true)
+  })
+
+  it('is false while something is typed, pending, or executing', () => {
+    const sh = shell()
+    sh.feed('who') // mid-word
+    expect(sh.atIdlePrompt).toBe(false)
+    sh.feed("'unclosed") // would leave a pending continuation on Enter
+    sh.feed('\r')
+    expect(sh.atIdlePrompt).toBe(false)
+    sh.feed('\x03') // Ctrl+C cancels the line — idle again
+    expect(sh.atIdlePrompt).toBe(true)
+    sh.feed('sleep 0.3\r') // while a command runs, not idle
+    expect(sh.atIdlePrompt).toBe(false)
+  })
+})
