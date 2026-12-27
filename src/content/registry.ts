@@ -103,6 +103,37 @@ export function chaptersOf(courseId: string): Chapter[] {
     .filter((ch): ch is Chapter => !!ch)
 }
 
+/** The flat mission-id sequence of one course (its chapterIds order). */
+export function courseMissionIds(courseId: string): string[] {
+  return chaptersOf(courseId).flatMap((c) => c.missions.map((m) => m.id))
+}
+
+/**
+ * Wipe ONE course's progress from a save, leaving the other courses, badges,
+ * streak and started flag untouched — "start this course again". Done
+ * missions of the course hand their XP back (floored at 0) so replaying the
+ * course re-earns it honestly instead of granting XP twice; everything else
+ * earned along the way (badges, the streak) stays on the shelf as a keepsake.
+ * Returns the SAME object when the course has no saved progress (fresh),
+ * so callers can no-op cheaply.
+ */
+export function resetCourseProgress<S extends { xp: number; missions: Record<string, unknown> }>(
+  save: S,
+  courseId: string,
+): S {
+  const ids = courseMissionIds(courseId)
+  const touched = ids.filter((id) => save.missions[id])
+  if (touched.length === 0) return save
+  const xpByMission = new Map(allMissions().map((m) => [m.id, m.xp]))
+  const xpBack = touched.reduce((sum, id) => {
+    const ms = save.missions[id] as { status?: string } | undefined
+    return sum + (ms?.status === 'done' ? (xpByMission.get(id) ?? 0) : 0)
+  }, 0)
+  const missions = { ...save.missions }
+  for (const id of touched) delete missions[id]
+  return { ...save, xp: Math.max(0, save.xp - xpBack), missions }
+}
+
 export function allMissions(): Mission[] {
   // practice sets live in their own annex file, attached here so the rest of
   // the app sees them as ordinary mission fields. A set may be a single
