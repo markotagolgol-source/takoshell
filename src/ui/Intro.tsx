@@ -62,6 +62,7 @@ export function IntroScreen() {
         <button className="btn btn-big" onClick={start}>
           Start the adventure →
         </button>
+        <p className="intro-wip">🚧 work in progress — buggy, not perfect, some missions still 🌫️ coming soon. Bear with me!</p>
         <p className="intro-foot dim">
           First mission: talk to a penguin. Takes 3 minutes. Your first command happens in the
           first minute — that's the law here.
