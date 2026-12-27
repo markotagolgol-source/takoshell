@@ -45,8 +45,10 @@ const STATUS_TEXT: Record<CourseStatus, string> = {
 }
 
 export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => void }) {
-  const { save } = useGame()
+  const { save, resetCourse } = useGame()
   const [showSettings, setShowSettings] = useState(false)
+  /** course id whose reset is awaiting confirmation (two-step, like Settings' danger zone) */
+  const [confirmReset, setConfirmReset] = useState<string | null>(null)
   const level = levelForXp(save.xp)
   const next = nextLevelFor(save.xp)
   const prevXp = level.xp
@@ -152,6 +154,42 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
                   </button>
                 )}
                 {status === 'done' && <p className="course-complete">✅ Course complete</p>}
+                {status !== 'fresh' &&
+                  (confirmReset === course.id ? (
+                    <div className="course-reset-confirm" onClick={(e) => e.stopPropagation()}>
+                      <span>
+                        Start {course.title} over? {stats.done} done{' '}
+                        {stats.done === 1 ? 'mission goes' : 'missions go'} back to zero (badges
+                        and streak stay).
+                      </span>
+                      <div>
+                        <button
+                          className="btn btn-small danger"
+                          data-testid={`reset-confirm-${course.id}`}
+                          onClick={() => {
+                            resetCourse(course.id)
+                            setConfirmReset(null)
+                          }}
+                        >
+                          Yes, reset
+                        </button>
+                        <button className="btn btn-ghost btn-small" onClick={() => setConfirmReset(null)}>
+                          Keep progress
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      className="course-reset"
+                      title={`Start ${course.title} over from its first mission`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setConfirmReset(course.id)
+                      }}
+                    >
+                      ↺ Reset course
+                    </button>
+                  ))}
               </div>
             )
           })}

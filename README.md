@@ -43,9 +43,9 @@ npm run preview      # serve dist locally to sanity-check
 Tests:
 
 ```bash
-npm test             # 219 tests (engine: parser, fs, pipes, permissions, scripts,
-                     # netsec commands + full-arc robot playing all 68 missions
-                     # and every practice set)
+npm test             # 246 tests (engine: parser, fs, pipes, permissions, scripts,
+                     # netsec commands, course reset + full-arc robot playing all
+                     # 68 missions and every practice set)
 ```
 
 ## What to click (first 60 seconds)
@@ -91,6 +91,11 @@ Moving to a new device or browser? **⚙️ Settings → ⬇ Download save**, th
 **⬆ Load from file** over there (copy/paste works too). Three things wipe a save:
 Incognito/private mode, clearing site data, and switching browsers without
 exporting — grab the file first if you care.
+
+Want to replay just one course? Every course card has a **↺ Reset course**
+button (two-step confirm): the course's missions go back to zero, the XP those
+missions granted is handed back so you can re-earn it, and the other course,
+your badges, and your streak all stay.
 
 ## License
 
