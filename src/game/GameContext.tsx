@@ -16,6 +16,7 @@ import {
 } from './save'
 import { LevelDef, badgeById, dayString, levelForXp, yesterdayString } from './progression'
 import { Mission } from '../content/types'
+import { COURSES, courseMissionIds, resetCourseProgress } from '../content/registry'
 import { CommandEvent, ShellSession } from '../engine/shell'
 import { evalCheck, isManCommand } from './checker'
 
@@ -63,6 +64,14 @@ interface GameContextValue {
    * without re-granting XP — no rewards twice, no stuck learners.
    */
   healMissionDone: (missionId: string) => void
+  /**
+   * Start ONE course over: every mission of the course forgets its status,
+   * steps, hints and sandbox snapshot; the XP those missions granted is
+   * handed back so replaying re-earns it (no XP twice). The other course,
+   * badges, streak and the game's started flag survive. No-op on a fresh
+   * course.
+   */
+  resetCourse: (courseId: string) => void
   wipeAll: () => void
   exportSave: () => string
   importSave: (json: string) => boolean
@@ -300,6 +309,23 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     [commit],
   )
 
+  const resetCourse = useCallback(
+    (courseId: string) => {
+      const cur = saveRef.current
+      const next = resetCourseProgress(cur, courseId)
+      if (next === cur) return
+      const cleared = courseMissionIds(courseId).filter((id) => cur.missions[id]).length
+      const course = COURSES.find((c) => c.id === courseId)
+      pushToast(
+        'info',
+        `🔄 ${course?.title ?? 'Course'} reset`,
+        `${cleared} ${cleared === 1 ? 'mission' : 'missions'} back to zero — the trail starts again.`,
+      )
+      commit(next)
+    },
+    [commit, pushToast],
+  )
+
   const wipeAll = useCallback(() => {
     eraseSave()
     const fresh = defaultSave()
@@ -336,6 +362,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       resetMission,
       notePracticeRun,
       healMissionDone,
+      resetCourse,
       wipeAll,
       exportSave,
       importSave,
@@ -352,6 +379,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
       resetMission,
       notePracticeRun,
       healMissionDone,
+      resetCourse,
       wipeAll,
       exportSave,
       importSave,
