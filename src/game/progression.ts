@@ -47,6 +47,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'flawless', name: 'Untouchable', emoji: '🛡️', desc: 'Finished a mission without a single hint.' },
   { id: 'on-fire', name: 'On Fire', emoji: '🔥', desc: 'Practiced 3 days in a row.' },
   { id: 'homelab-ready', name: 'Homelab Ready', emoji: '🏠', desc: 'Passed the homelab capstone. You can run your own little server now.' },
+  { id: 'shipwright', name: 'Shipwright', emoji: '🌿', desc: 'Shipped the Lighthouse release: branch, commits, pull request, tag. The whole dance.' },
 ]
 
 export function badgeById(id: string): BadgeDef | undefined {

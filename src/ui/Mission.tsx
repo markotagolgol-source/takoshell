@@ -85,6 +85,7 @@ export function MissionScreen({
         absoluteSeed: p.absoluteSeed ?? mission.absoluteSeed,
         procSeed: p.procSeed ?? mission.procSeed,
         disk: p.disk ?? mission.disk,
+        gitSeed: p.gitSeed ?? mission.gitSeed,
         steps: p.steps ?? mission.steps,
         goal: p.goal ?? mission.goal,
       }

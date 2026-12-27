@@ -9,7 +9,7 @@ missions, earn XP, keep a streak. No account, no install, no paywall.
 works on Windows, macOS, Linux, and phones. Nothing to install; the whole Linux
 is simulated in the page.
 
-> Status: **two courses shipped** — 16 chapters, 68 missions, all playable:
+> Status: **three courses shipped** — 24 chapters, 102 missions, all playable:
 >
 > 🐧 **Linux Basics** (8 chapters, 35 missions): First Contact → Files & Finds → Pipes & Greps →
 > Editors Guild (nano & vim) → Who Goes There (permissions) → Process Hunt →
@@ -22,9 +22,21 @@ is simulated in the page.
 > (fail2ban, rate limiting, updates, vitals) → First Services (nginx, cron
 > backups, TLS/padlock) → Tako's Homelab (capstone boss).
 >
-> The courses are independent: pick either from the left sidebar and start at
-> its very first step. Chapters unlock in sequence within a course, and each
-> course teaches every tool it uses — no cross-course prerequisites.
+> 🌿 **Git & GitHub** (8 chapters, 34 missions): The Ledger (init, add, commit,
+> log, diff, .gitignore) → Looking Closely (show, restore, mv/rm, catching a
+> midnight edit) → Parallel Timelines (branches, merges, hotfixes) → The
+> Conflict (create, resolve, abort) → Undo & Rescue (amend, reset, reflog
+> lifelines) → Remotes & GitHub (gh auth, first push, clone, fetch/pull,
+> surviving a rejected push) → Working With Others (feature branch → pull
+> request → merge) → Ship the Lighthouse (capstone boss: the whole release
+> dance, tag included).
+>
+> The courses are independent: pick any of the three from the left sidebar and
+> start at its very first step. Chapters unlock in sequence within a course,
+> and each course teaches every tool it uses — no cross-course prerequisites.
+> github.com on the island is a friendly simulator: the commands and flow are
+> the real ones (gh auth login, push, pull requests), nobody needs a password,
+> and nothing leaves your browser.
 
 ## Run it
 
@@ -43,9 +55,9 @@ npm run preview      # serve dist locally to sanity-check
 Tests:
 
 ```bash
-npm test             # 219 tests (engine: parser, fs, pipes, permissions, scripts,
-                     # netsec commands + full-arc robot playing all 68 missions
-                     # and every practice set)
+npm test             # 330 tests (engine: parser, fs, pipes, permissions, scripts,
+                     # netsec commands, git + the simulated github, full-arc robot
+                     # playing all 102 missions and every practice set)
 ```
 
 ## What to click (first 60 seconds)

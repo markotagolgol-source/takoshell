@@ -8,7 +8,7 @@ import { Fs, FsNode, FsSpec } from './fs'
 
 const USR_BIN = [
   'awk', 'basename', 'bash', 'cat', 'chmod', 'chown', 'clear', 'cp', 'crontab', 'cut', 'date',
-  'df', 'diff', 'dig', 'du', 'echo', 'env', 'find', 'free', 'grep', 'head', 'hostname',
+  'df', 'diff', 'dig', 'du', 'echo', 'env', 'find', 'free', 'gh', 'git', 'grep', 'head', 'hostname',
   'hostnamectl', 'id', 'ip', 'kill', 'less', 'ln', 'ls', 'man', 'mkdir', 'mv', 'nano',
   'netplan', 'nslookup', 'ping', 'pwd', 'rm', 'rmdir', 'rsync', 'scp', 'sed', 'sleep', 'sort',
   'ssh', 'ssh-copy-id', 'ssh-keygen', 'ss', 'systemctl', 'tail', 'tar', 'tee', 'touch', 'tr',

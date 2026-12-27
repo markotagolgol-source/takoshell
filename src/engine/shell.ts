@@ -24,6 +24,7 @@ import {
   Word,
 } from './parse'
 import { COMMANDS, CmdCtx } from './commands'
+import { GitRepo, GhRepo, emptyGithub, newRepo } from './gitcore'
 
 export class CmdError extends Error {
   rc: number
@@ -121,6 +122,12 @@ export class ShellSession {
   disk: DiskSpec | null = null
   /** apt upgrade ran once this session (the catalog is "up to date" after) */
   aptUpgraded = false
+  /** simulated git repositories, keyed by their absolute root (git course) */
+  repos: Record<string, GitRepo> = {}
+  /** repositories hosted on the simulated github, keyed 'owner/name' */
+  github: Record<string, GhRepo> = emptyGithub()
+  /** gh CLI has completed its (simulated) login */
+  ghAuthed = false
   /** fake system processes (chapter 6); missions may seed their own */
   systemProcs: SysProc[] = [
     { pid: 1, user: 'root', cmd: '/sbin/init', cpu: 0.1, mem: 12, state: 'running' },
@@ -165,6 +172,9 @@ export class ShellSession {
       tunnels: this.tunnels,
       crontab: this.crontab,
       aptUpgraded: this.aptUpgraded,
+      repos: this.repos,
+      github: this.github,
+      ghAuthed: this.ghAuthed,
     })
   }
 
@@ -188,6 +198,9 @@ export class ShellSession {
     sess.tunnels = s.tunnels ?? {}
     sess.crontab = s.crontab ?? ''
     sess.aptUpgraded = s.aptUpgraded ?? false
+    sess.repos = s.repos ?? {}
+    sess.github = s.github ?? emptyGithub()
+    sess.ghAuthed = s.ghAuthed ?? false
     return sess
   }
 
