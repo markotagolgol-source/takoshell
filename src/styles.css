@@ -338,6 +338,25 @@ pre.solution {
   border-color: rgba(87, 217, 138, 0.45);
 }
 
+/* the course the map is focused on: its chapters are the only ones on the right */
+.course-card.focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+/* "showing only X — show all courses" strip above the focused chapters */
+.focus-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  font-size: 13.5px;
+}
+
+.focus-bar .btn {
+  margin-left: auto;
+}
+
 .course-card-head {
   display: flex;
   gap: 13px;

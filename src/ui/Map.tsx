@@ -49,6 +49,10 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
   const [showSettings, setShowSettings] = useState(false)
   /** course id whose reset is awaiting confirmation (two-step, like Settings' danger zone) */
   const [confirmReset, setConfirmReset] = useState<string | null>(null)
+  /** course id the map is focused on (its chapters only), or null = all courses */
+  const [focusCourse, setFocusCourse] = useState<string | null>(null)
+  const shownCourses = focusCourse ? COURSES.filter((c) => c.id === focusCourse) : COURSES
+  const focusedCourse = COURSES.find((c) => c.id === focusCourse)
   const level = levelForXp(save.xp)
   const next = nextLevelFor(save.xp)
   const prevXp = level.xp
@@ -59,8 +63,9 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
     return isMissionUnlocked(save, m.id) && ms?.status !== 'done'
   })
 
-  const scrollToCourse = (courseId: string) => {
-    document.getElementById(`course-${courseId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  /** clicking a course card focuses the map on that course; clicking it again shows all */
+  const toggleCourseFocus = (courseId: string) => {
+    setFocusCourse((cur) => (cur === courseId ? null : courseId))
   }
 
   return (
@@ -109,14 +114,14 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
             const pctDone = stats.total === 0 ? 0 : Math.round((stats.done / stats.total) * 100)
             return (
               <div
-                className={`course-card ${status}`}
+                className={`course-card ${status} ${focusCourse === course.id ? 'focused' : ''}`}
                 key={course.id}
                 role="button"
                 tabIndex={0}
                 title={STATUS_TEXT[status] + ' — ' + course.title}
-                onClick={() => scrollToCourse(course.id)}
+                onClick={() => toggleCourseFocus(course.id)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') scrollToCourse(course.id)
+                  if (e.key === 'Enter' || e.key === ' ') toggleCourseFocus(course.id)
                 }}
               >
                 <div className="course-card-head">
@@ -193,10 +198,12 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
               </div>
             )
           })}
-          <div className="course-nav-hint dim">pick a course on the left — chapters live on the right</div>
+          <div className="course-nav-hint dim">
+            pick a course to focus its chapters — click it again to see all
+          </div>
         </aside>
 
-        {/* ---- RIGHT: the chapters of both courses, in play order ----------- */}
+        {/* ---- RIGHT: the chapters of the focused course, or all in play order -- */}
         <main className="map-main">
           {firstOpen && (
             <button className="continue-card" onClick={() => onOpenMission(firstOpen.id)}>
@@ -208,10 +215,22 @@ export function MapScreen({ onOpenMission }: { onOpenMission: (id: string) => vo
             </button>
           )}
 
-          {COURSES.map((course) => {
+          {focusedCourse && (
+            <div className="focus-bar">
+              <span className="dim">showing only</span>
+              <b>
+                {focusedCourse.emoji} {focusedCourse.title}
+              </b>
+              <button className="btn btn-ghost btn-small" onClick={() => setFocusCourse(null)}>
+                Show all courses
+              </button>
+            </div>
+          )}
+
+          {shownCourses.map((course) => {
             const stats = courseStats(course, save)
             return (
-              <section className="course" id={`course-${course.id}`} key={course.id}>
+              <section className="course" key={course.id}>
                 {stats.chapters.map((chapter) => (
                   <div className="chapter" key={chapter.id}>
                     <div className="chapter-head">
